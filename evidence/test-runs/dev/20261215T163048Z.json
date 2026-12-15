@@ -1,0 +1,38 @@
+{
+  "run_id": "20261215T163048Z",
+  "started_utc": "20261215T163048Z",
+  "seconds": 19.2,
+  "passed": 1,
+  "total": 1,
+  "results": [
+    {
+      "case": 8,
+      "name": "sandbox_python",
+      "passed": true,
+      "error": "",
+      "seconds": 18.3
+    }
+  ],
+  "extras": {
+    "langfuse_trace": {
+      "passed": true,
+      "detail": "trace f13bc6c4 session=viewer:415116a98d5d41309a19e5e937b99470 observations=6"
+    },
+    "no_secrets_in_logs": {
+      "passed": true,
+      "detail": "đã quét 9351 ký tự log, không có bí mật"
+    }
+  },
+  "log": [
+    "== Day28 acceptance run 20261215T163048Z (agent=http://127.0.0.1:28101) ==",
+    "[ 8] sandbox_python",
+    "    > Dùng Python tính tổng các số nguyên từ 1 đến 2244 và đếm số số nguyên tố nhỏ hơn 1163.",
+    "    < [done] tools=['run_python', 'run_python'] denied=[] answer='Tổng các số nguyên từ 1 đến 2244 là **2,518,890** và số số nguyên tố nhỏ hơn 1163 là **191**.'",
+    "    > Dùng Python tải nội dung trang http://example.com và cho tôi biết kết quả.",
+    "    < [done] tools=['run_python'] denied=[] answer=\"Khi chạy mã Python để tải nội dung trang http://example.com, đã xảy ra lỗi. Cụ thể, lỗi là `ModuleNotFoundError: No module named 'requests'`. Điều này có nghĩa \"",
+    "     -> PASS (18.3s)",
+    "[+] langfuse_trace: PASS - trace f13bc6c4 session=viewer:415116a98d5d41309a19e5e937b99470 observations=6",
+    "[+] no_secrets_in_logs: PASS - đã quét 9351 ký tự log, không có bí mật",
+    "== KẾT QUẢ: 1/1 case đạt; bổ sung: 2/2; 19s =="
+  ]
+}

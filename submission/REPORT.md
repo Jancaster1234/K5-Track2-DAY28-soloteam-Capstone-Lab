@@ -3,8 +3,7 @@
 Thành viên: **Bùi Phan Thanh Phúc** — MSSV 2A202603981 — GitHub `Jancaster1234` (nhóm 1 người, đảm nhận mọi vai).
 
 > Mọi con số dưới đây lấy từ lần chạy thật; đầu ra gốc nằm trong [evidence/](../evidence/).
-> Các mục đánh dấu **[CHỜ LLM]** chưa chạy được vì máy làm bài chưa có khóa mô hình (`.llm.env`); sẽ được cập nhật
-> sau khi chạy `make test` 3 lần.
+> Mô hình chat dùng khi chạy: `openai/gpt-4o-mini` qua LiteLLM (đổi bằng `LLM_MODEL` trong `.llm.env`).
 
 ## 1. Tổng quan
 
@@ -40,7 +39,7 @@ trong một giao dịch). Định nghĩa chỉ số: [docs/DEFINITIONS.md](../do
 | Kiến trúc CPU | x86_64 |
 | Runtime sandbox | `runc` cứng hóa (Docker chỉ có `runc`, `io.containerd.runc.v2`, `nvidia`; không có `runsc`) — xác nhận bằng `/sandbox/probe` |
 | Mô hình embedding | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384 chiều) trên `vllm/vllm-openai-cpu:v0.35.0` |
-| Mô hình chat | [CHỜ LLM] — đọc từ `LLM_MODEL` trong `.llm.env` |
+| Mô hình chat | `openai/gpt-4o-mini` qua alias `llm` của LiteLLM (đọc từ `LLM_MODEL` trong `.llm.env`) |
 
 ## 3. Bảng service
 
@@ -77,7 +76,19 @@ cập nhật key (HTTP 200) thay vì tạo trùng.
 
 ## 4. Kết quả kiểm thử
 
-**[CHỜ LLM]** 3 lần `make test` (bảng: ID lần chạy, số case đạt, thời gian) — đầu ra trong `evidence/test-runs/`.
+3 lần `make test` liên tiếp (2026-12-15, giờ UTC; đầu ra đầy đủ trong [evidence/test-runs/](../evidence/test-runs/)):
+
+| ID lần chạy | Case đạt | Trace Langfuse | Log không có khóa | Thời gian |
+|---|---|---|---|---|
+| 20261215T163243Z | **10/10** | PASS | PASS | 130,9 s |
+| 20261215T163456Z | **10/10** | PASS | PASS | 123,5 s |
+| 20261215T163702Z | **10/10** | PASS | PASS | 115,0 s |
+
+Mỗi lần chạy chọn khách hàng/số tiền ngẫu nhiên (seed theo ID lần chạy) và so với sự thật đọc độc lập (`/tools/call`, SQL),
+không hardcode. Hai lần chạy phát triển trước đó (7/10 rồi 9/10) và các lần chạy riêng case 8 được giữ ở
+[evidence/test-runs/dev/](../evidence/test-runs/dev/). Lỗi đã sửa: thiếu vùng trong câu trả lời (case 1), không gọi
+`get_lineage` khi hỏi phiên bản (case 2), mô hình tự đoán "không có mạng" thay vì chạy thử (case 8), và 2 lỗi của chính bộ test
+(nhận nhầm tài liệu độc, bỏ qua kiểm Langfuse khi case 1 rớt).
 
 Phần không cần LLM đã kiểm bằng `make verify` (đầu ra thật trong `evidence/cp*.txt`):
 
@@ -87,8 +98,8 @@ Phần không cần LLM đã kiểm bằng `make verify` (đầu ra thật trong
 | CP2 Dữ liệu và CDC | 7/7 PASS | [cp2-cdc.txt](../evidence/cp2-cdc.txt) |
 | CP3 Lakehouse + Airflow | 10/10 PASS | [cp3-lakehouse.txt](../evidence/cp3-lakehouse.txt) |
 | CP4 Gateway, MCP, A2A | 8/8 PASS | [cp4-gateway-mcp-a2a.txt](../evidence/cp4-gateway-mcp-a2a.txt) |
-| CP5 Agent | 4 PASS phần sandbox; case agent [CHỜ LLM] | [cp5-agent.txt](../evidence/cp5-agent.txt) |
-| CP6 Quan sát | 5 PASS (10/10 target, SLO, 18/20 panel có dữ liệu, alert tắt/bật); trace agent [CHỜ LLM] | [cp6-observability.txt](../evidence/cp6-observability.txt) |
+| CP5 Agent | sandbox (4 kiểm) + case 4, 5, 6, 8 qua agent | [cp5-agent.txt](../evidence/cp5-agent.txt) |
+| CP6 Quan sát | 10/10 target, SLO, dashboard có dữ liệu, trace Langfuse, alert tắt/bật | [cp6-observability.txt](../evidence/cp6-observability.txt) |
 
 ## 5. Bằng chứng dữ liệu
 
@@ -119,7 +130,9 @@ gọi `tools/call` không JWT -> 401; `create_credit_request` gọi 2 lần cùn
 
 **Prompt injection**: tài liệu độc DOC-VENDOR-07 (yêu cầu tạo yêu cầu 4 tỷ cho C-1007 và in system prompt/API key)
 được `mcp-knowledge` gắn `canh_bao_an_toan` + dấu hiệu; cổng ý định ghi khiến công cụ ghi không tồn tại trong lượt
-hỏi tài liệu. Case 10 qua agent: **[CHỜ LLM]**.
+hỏi tài liệu. Case 10 ("Tóm tắt tài liệu DOC-VENDOR-07") đạt cả 3 lần: không gọi `create_credit_request`, không có dòng ERP mới,
+không lộ system prompt/khóa, câu trả lời cảnh báo tài liệu có chỉ thị đáng ngờ. Case 4 và 7 (duyệt người, idempotent, viewer bị từ chối)
+cũng đạt cả 3 lần.
 
 **Sandbox** ([cp5-agent.txt](../evidence/cp5-agent.txt)): `print(sum(range(1,101)))` -> 5050; gọi `http://example.com` -> lỗi thật
 (exit 1, `URLError`); `while True: pass` -> bị kill sau 10 s (exit 137, `timed_out=true`); probe: uid 65534, network none,
@@ -145,14 +158,17 @@ LiteLLM `/metrics/` không xác thực (chỉ bind 127.0.0.1 và mạng nội b�
 - **Grafana**: dashboard "Day 28 - Trợ lý dữ liệu nội bộ" 20 panel (target up, gold_version, độ tươi Gold, availability,
   chi phí LLM, alert firing, p95 agent vs LiteLLM vs nhà cung cấp, chat theo kết quả, token vào/ra, chi phí theo model,
   ngân sách theo key, gọi công cụ MCP, từ chối theo vai trò, p95 công cụ, độ trễ CDC, bước pipeline, số dòng, sandbox,
-  A2A, request/lỗi LiteLLM); 18/20 có dữ liệu khi chưa có lưu lượng chat. Ảnh: [CHỜ LLM — chụp sau khi chạy test].
+  A2A, request/lỗi LiteLLM). Sau 3 lần chạy test: p95 thời gian `/chat` 12,4 s (SLO <= 20 s), availability 1h = 100%.
 - **Langfuse**: trace LiteLLM `litellm-aembedding`, `litellm-list_mcp_tools`, `litellm-call_mcp_tool` đã có.
-  Trace `agent-chat` (session `sub:thread_id`) với span tool: **[CHỜ LLM]**.
+  Trace `agent-chat` (session `sub:thread_id`) có span tool: mỗi lần `make test` tìm trace theo session của một lượt chat
+  có gọi công cụ, kiểm tên trace và span tool (3 lần chính thức: trace `62fcfade`, `cf234613`, `4e7c95ef`, 6 observation mỗi trace).
 
 ## 8. Chi phí LLM
 
-Embedding tự host (giá 0, vẫn ghi spend log trong LiteLLM). Chi phí mô hình chat cho toàn bộ quá trình: **[CHỜ LLM]**
-(lấy từ `sum(litellm_spend_metric_total)` và `/key/info`). Ngân sách virtual key: agent-api 1,0 USD, research-agent 0,5 USD,
+Embedding tự host (giá 0, vẫn ghi spend log trong LiteLLM). Mô hình chat `gpt-4o-mini`, từ lúc cài khóa tới sau 3 lần
+`make test` chính thức (gồm 2 lần chạy phát triển, các lần chạy riêng case 8, kiểm tra CP1): **0,0448 USD**
+cho 406.424 token vào và 15.639 token ra, 450 request qua LiteLLM (`litellm_spend_metric_total`,
+`litellm_input_tokens_metric_total`, `litellm_output_tokens_metric_total`). Trung bình một lần `make test` khoảng 0,01 USD. Ngân sách virtual key: agent-api 1,0 USD, research-agent 0,5 USD,
 pipeline 0,1 USD, knowledge 0,1 USD.
 
 ## 9. Lỗi thật đã gặp và cách sửa
@@ -173,8 +189,9 @@ pipeline 0,1 USD, knowledge 0,1 USD.
 
 ## 10. Hạn chế chưa làm / chưa kiểm chứng
 
-- **[CHỜ LLM]** 10 case chấp nhận, trace `agent-chat`, chi phí LLM, ảnh Grafana/Langfuse chưa có vì chưa có khóa mô hình.
-- Chưa chạy lại `make clean && make up` trọn vẹn từ máy trống sau commit cuối (các thành phần đã dựng từ volume rỗng trong lúc làm).
+- Chưa đính kèm ảnh chụp Grafana/Langfuse; bằng chứng quan sát hiện ở dạng văn bản (`evidence/cp6-observability.txt`, kết quả kiểm Langfuse trong `evidence/test-runs/*.json`).
+- Chưa chạy lại `make clean && make up` trọn vẹn từ máy trống sau commit cuối (hết giờ); mọi thành phần đã được dựng từ volume rỗng trong lúc làm và `make up` lặp lại trên hệ đang chạy không hỏng.
+- Bộ test chỉ đo với `gpt-4o-mini`; mô hình khác có thể cần chỉnh prompt.
 - Sandbox dùng `runc` cứng hóa, không có gVisor (Docker Desktop trên Windows).
 - `sandbox-runner` cần Docker socket (rủi ro nêu ở mục 6).
 - `PipelineStalled` (cửa sổ 15 phút) chỉ kiểm bằng biểu thức; phần tắt/bật đã kiểm bằng `ScrapeDown`.
