@@ -98,8 +98,8 @@ Phần không cần LLM đã kiểm bằng `make verify` (đầu ra thật trong
 | CP2 Dữ liệu và CDC | 7/7 PASS | [cp2-cdc.txt](../evidence/cp2-cdc.txt) |
 | CP3 Lakehouse + Airflow | 10/10 PASS | [cp3-lakehouse.txt](../evidence/cp3-lakehouse.txt) |
 | CP4 Gateway, MCP, A2A | 8/8 PASS | [cp4-gateway-mcp-a2a.txt](../evidence/cp4-gateway-mcp-a2a.txt) |
-| CP5 Agent | sandbox (4 kiểm) + case 4, 5, 6, 8 qua agent | [cp5-agent.txt](../evidence/cp5-agent.txt) |
-| CP6 Quan sát | 10/10 target, SLO, dashboard có dữ liệu, trace Langfuse, alert tắt/bật | [cp6-observability.txt](../evidence/cp6-observability.txt) |
+| CP5 Agent | 5/5 PASS: sandbox (4 kiểm) + case 4, 5, 6, 8 qua agent | [cp5-agent.txt](../evidence/cp5-agent.txt) |
+| CP6 Quan sát | 7/7 PASS: 10/10 target, SLO, dashboard có dữ liệu, trace Langfuse, alert tắt/bật | [cp6-observability.txt](../evidence/cp6-observability.txt) |
 
 ## 5. Bằng chứng dữ liệu
 
