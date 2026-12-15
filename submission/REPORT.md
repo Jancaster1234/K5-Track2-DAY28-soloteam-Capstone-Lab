@@ -163,6 +163,12 @@ LiteLLM `/metrics/` không xác thực (chỉ bind 127.0.0.1 và mạng nội b�
   Trace `agent-chat` (session `sub:thread_id`) có span tool: mỗi lần `make test` tìm trace theo session của một lượt chat
   có gọi công cụ, kiểm tên trace và span tool (3 lần chính thức: trace `62fcfade`, `cf234613`, `4e7c95ef`, 6 observation mỗi trace).
 
+**Ảnh chụp** (sau 3 lần `make test`, cả 20 panel có dữ liệu; trace có span công cụ `get_document`, các lượt `model`, session `analyst:<thread>`):
+
+![Grafana](grafana.png)
+
+![Langfuse trace agent-chat](langfuse-trace.png)
+
 ## 8. Chi phí LLM
 
 Embedding tự host (giá 0, vẫn ghi spend log trong LiteLLM). Mô hình chat `gpt-4o-mini`, từ lúc cài khóa tới sau 3 lần
@@ -189,7 +195,6 @@ pipeline 0,1 USD, knowledge 0,1 USD.
 
 ## 10. Hạn chế chưa làm / chưa kiểm chứng
 
-- Chưa đính kèm ảnh chụp Grafana/Langfuse; bằng chứng quan sát hiện ở dạng văn bản (`evidence/cp6-observability.txt`, kết quả kiểm Langfuse trong `evidence/test-runs/*.json`).
 - Chưa chạy lại `make clean && make up` trọn vẹn từ máy trống sau commit cuối (hết giờ); mọi thành phần đã được dựng từ volume rỗng trong lúc làm và `make up` lặp lại trên hệ đang chạy không hỏng.
 - Bộ test chỉ đo với `gpt-4o-mini`; mô hình khác có thể cần chỉnh prompt.
 - Sandbox dùng `runc` cứng hóa, không có gVisor (Docker Desktop trên Windows).
