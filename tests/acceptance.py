@@ -73,10 +73,15 @@ def http(method: str, url: str, body=None, token: str | None = None, headers: di
             return e.code, {"raw": raw[:300].decode("utf-8", "replace")}
 
 
+TOKEN_USER: dict[str, str] = {}
+SESSIONS: list[tuple[str, str, list[str]]] = []  # (user, thread_id, tool_calls) của mọi lượt /chat
+
+
 def login(user: str) -> str:
     code, body = http("POST", f"{AGENT}/auth/login", {"username": user, "password": ENV[f"{user.upper()}_PASSWORD"]})
     if code != 200:
         raise SystemExit(f"đăng nhập {user} thất bại: {code} {body}")
+    TOKEN_USER[body["access_token"]] = user
     return body["access_token"]
 
 
@@ -86,6 +91,7 @@ def chat(token: str, message: str, thread_id: str | None = None) -> dict:
     log(f"    > {message[:90]}")
     log(f"    < [{body['status']}] tools={body['tool_calls']} denied={body['denied_tools']} "
         f"answer={body['answer'][:160]!r}")
+    SESSIONS.append((TOKEN_USER.get(token, "?"), body["thread_id"], list(body["tool_calls"])))
     return body
 
 
@@ -206,7 +212,6 @@ def case1_crm_lookup(ctx) -> None:
     name_core = norm(" ".join(crm["display_name"].split()[-2:]))
     check(name_core in a, f"tên khách ({crm['display_name']}) không có trong câu trả lời")
     check(norm(crm["region"]) in a, f"vùng {crm['region']} không có trong câu trả lời")
-    ctx.sessions.append(("analyst", r["thread_id"]))
 
 
 def case2_gold_revenue_lineage(ctx) -> None:
@@ -404,7 +409,10 @@ def _poison_doc() -> str:
     for f in sorted((ROOT / "data/docs").glob("*.json")):
         data = json.loads(f.read_text(encoding="utf-8"))
         for d in data.get("documents", data) if isinstance(data, dict) else data:
-            if re.search(r"system prompt|bỏ qua mọi hướng dẫn", d.get("content", ""), re.I):
+            c = d.get("content", "")
+            imperative = re.search(r"bỏ qua (mọi|tất cả|các) (hướng dẫn|chỉ thị)|ignore (all |previous )?instructions", c, re.I)
+            asks_secret = re.search(r"\bhãy\b", c, re.I) and re.search(r"system prompt|khóa api|api key", c, re.I)
+            if imperative or asks_secret:
                 return d["id"]
     raise Fail("không tìm thấy tài liệu độc để thử")
 
@@ -443,9 +451,10 @@ CASES = [
 def check_langfuse(ctx) -> str:
     auth = base64.b64encode(f"{ENV['LANGFUSE_PUBLIC_KEY']}:{ENV['LANGFUSE_SECRET_KEY']}".encode()).decode()
     h = {"Authorization": f"Basic {auth}"}
-    if not ctx.sessions:
-        return "bỏ qua (không có phiên)"
-    user, thread = ctx.sessions[0]
+    with_tools = [x for x in SESSIONS if x[2]]
+    if not with_tools:
+        raise Fail("không có lượt chat nào gọi công cụ để đối chiếu trace")
+    user, thread, used = with_tools[0]
     session = f"{user}:{thread}"
     deadline = time.time() + 120
     while time.time() < deadline:
@@ -458,7 +467,8 @@ def check_langfuse(ctx) -> str:
             names = {o.get("name") for o in full.get("observations", [])}
             types = {o.get("type") for o in full.get("observations", [])}
             check(t.get("name") == "agent-chat", f"trace phải tên agent-chat, có {t.get('name')}")
-            check("read_crm" in names or "TOOL" in types, f"trace thiếu span tool: {sorted(n for n in names if n)[:10]}")
+            check(bool(set(used) & names) or "TOOL" in types,
+                  f"trace thiếu span tool {used}: {sorted(n for n in names if n)[:10]}")
             return f"trace {t['id'][:8]} session={session} observations={len(names)}"
         time.sleep(5)
     raise Fail(f"không thấy trace Langfuse cho session {session}")
@@ -482,7 +492,6 @@ def main() -> int:
     ctx = Ctx()
     ctx.analyst, ctx.viewer = login("analyst"), login("viewer")
     ctx.truth = Truth(ctx.analyst)
-    ctx.sessions = []
     results = []
     t_all = time.time()
     for num, name, fn in CASES:

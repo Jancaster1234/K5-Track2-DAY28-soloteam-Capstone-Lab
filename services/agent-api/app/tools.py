@@ -78,8 +78,11 @@ def _mcp_tool(spec: dict, user_jwt: str) -> StructuredTool:
 RUN_PYTHON_SCHEMA = {"type": "object", "properties": {"code": {
     "type": "string", "description": "Mã Python 3 hoàn chỉnh; in kết quả bằng print(). Tối đa 8000 ký tự."}},
     "required": ["code"]}
-RUN_PYTHON_DESC = ("Chạy mã Python trong sandbox cách ly (không mạng, FS chỉ đọc, timeout ~10 giây) để tính toán. "
-                   "Trả về exit_code, stdout, stderr, timed_out, runtime. Quyền: viewer, analyst, admin.")
+RUN_PYTHON_DESC = ("Chạy mã Python trong sandbox cách ly (chỉ có thư viện chuẩn: dùng urllib, không có requests/pandas; "
+                   "FS chỉ đọc, timeout ~10 giây). Dùng cho MỌI yêu cầu chạy/dùng "
+                   "Python của người dùng, kể cả mã tải trang web hay gọi mạng: luôn chạy thật rồi báo đúng stdout hoặc "
+                   "lỗi trong stderr, không tự đoán kết quả trước. Trả về exit_code, stdout, stderr, timed_out, runtime. "
+                   "Quyền: viewer, analyst, admin.")
 
 RESEARCH_SCHEMA = {"type": "object", "properties": {"question": {
     "type": "string", "description": "Câu hỏi nghiên cứu chính sách bằng tiếng Việt"}}, "required": ["question"]}
