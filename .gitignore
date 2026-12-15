@@ -10,3 +10,6 @@ __pycache__/
 *.pyc
 .venv/
 .DS_Store
+models/*
+!models/.gitkeep
+evidence/raw/
