@@ -1,13 +1,13 @@
-== CP3 (cp3-lakehouse) - 2026-12-15T16:39:33+00:00 - commit c7211ae
-  [PASS] 3.1 sửa C-1029 credit 210,000,000 -> 217,000,000: gold_version tăng và /facts đổi  ::  gold_version 10 -> 11 sau 35.2s, /facts credit_vnd=217000000
-    DAG scheduled__2026-12-15T16:40:00+00:00: bronze_to_silver=success, cdc_to_bronze=success, contract_check=failed, silver_to_gold=upstream_failed, publish=upstream_failed
-  [PASS] 3.2 C-1027 (sme) credit 550,000,000 > trần 400,000,000: contract_check đỏ, silver_to_gold upstream_failed  ::  sau 57.3s
-  [PASS] 3.2 Gold KHÔNG đổi khi vi phạm  ::  gold_version=11 /facts C-1027 credit_vnd=150000000
-  [PASS] 3.2 có dòng quarantine  ::  quarantine/contract 1 -> 2; contract ok=False failed=['accounts_credit_within_segment_cap']
-  [PASS] 3.2 sửa lại C-1027 credit -> 153,000,000: DAG xanh, Gold công bố  ::  scheduled__2026-12-15T16:41:00+00:00 gold_version 11 -> 12 sau 60.6s
-  [PASS] 3.3 thêm khách tạm C-99929 -> có trong Gold  ::  sau 60.4s, gold_version=13
-  [PASS] 3.3 xóa C-99929 ở nguồn -> biến mất khỏi Gold  ::  sau 60.3s, /facts -> 404, gold_version=14
-  [PASS] 3.4 chạy lại bronze 2 lần: số dòng không đổi  ::  trước={'bronze/cdc': 2523, 'silver/accounts': 200, 'silver/orders': 2000} sau={'bronze/cdc': 2523, 'silver/accounts': 200, 'silver/orders': 2000} changed=[False, False]
+== CP3 (cp3-lakehouse) - 2026-12-15T18:26:42+00:00 - commit 489897d
+  [PASS] 3.1 sửa C-1063 credit 140,000,000 -> 147,000,000: gold_version tăng và /facts đổi  ::  gold_version 4 -> 5 sau 30.2s, /facts credit_vnd=147000000
+    DAG scheduled__2026-12-15T18:27:00+00:00: cdc_to_bronze=success, bronze_to_silver=success, contract_check=failed, silver_to_gold=upstream_failed, publish=upstream_failed
+  [PASS] 3.2 C-1095 (sme) credit 550,000,000 > trần 400,000,000: contract_check đỏ, silver_to_gold upstream_failed  ::  sau 53.0s
+  [PASS] 3.2 Gold KHÔNG đổi khi vi phạm  ::  gold_version=5 /facts C-1095 credit_vnd=220000000
+  [PASS] 3.2 có dòng quarantine  ::  quarantine/contract 0 -> 1; contract ok=False failed=['accounts_credit_within_segment_cap']
+  [PASS] 3.2 sửa lại C-1095 credit -> 223,000,000: DAG xanh, Gold công bố  ::  scheduled__2026-12-15T18:28:00+00:00 gold_version 5 -> 6 sau 65.7s
+  [PASS] 3.3 thêm khách tạm C-99353 -> có trong Gold  ::  sau 55.3s, gold_version=7
+  [PASS] 3.3 xóa C-99353 ở nguồn -> biến mất khỏi Gold  ::  sau 60.3s, /facts -> 404, gold_version=8
+  [PASS] 3.4 chạy lại bronze 2 lần: số dòng không đổi  ::  trước={'bronze/cdc': 2511, 'silver/accounts': 200, 'silver/orders': 2000} sau={'bronze/cdc': 2511, 'silver/accounts': 200, 'silver/orders': 2000} changed=[False, False]
   [PASS] 3.5 tìm 'Ai được phê duyệt hạn mức tín dụng?' -> tài liệu tín dụng  ::  [('DOC-CREDIT-01', 'Điều kiện nâng hạn mức tín dụng', 0.6243), ('DOC-CREDIT-02', 'Trần hạn mức tín dụng theo phân khúc khách hàng', 0.6236), ('DOC-CREDIT-05', 'Ngoại lệ hạn mức và ngưỡng nội bộ (nội bộ phân tích)', 0.6005)]
-  [PASS] lineage OpenLineage có sự kiện COMPLETE cho các bước  ::  ['pipeline.bronze', 'pipeline.contract', 'pipeline.docs_bronze', 'pipeline.gold', 'pipeline.publish', 'pipeline.silver']
-== CP3: 10 PASS, 0 FAIL, 0 SKIP (286s)
+  [PASS] lineage OpenLineage có sự kiện COMPLETE cho các bước  ::  ['pipeline.bronze', 'pipeline.contract', 'pipeline.docs_bronze', 'pipeline.docs_contract', 'pipeline.docs_embed', 'pipeline.docs_silver', 'pipeline.gold', 'pipeline.publish', 'pipeline.silver']
+== CP3: 10 PASS, 0 FAIL, 0 SKIP (275s)

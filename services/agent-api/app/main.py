@@ -11,6 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 from langchain.agents import create_agent
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+import openai
 from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.types import Command
@@ -82,7 +83,7 @@ async def lifespan(_: FastAPI):
     await saver.setup()
     _state["checkpointer"] = saver
     _state["model"] = ChatOpenAI(model="llm", base_url=f"{config.LITELLM_URL}/v1", api_key=config.LITELLM_KEY,
-                                 temperature=0, max_tokens=config.LLM_MAX_TOKENS, timeout=120, max_retries=2)
+                                 temperature=0, max_tokens=config.LLM_MAX_TOKENS, timeout=120, max_retries=6)
     log.info("agent-api sẵn sàng (MCP qua %s)", config.MCP_VIA)
     yield
     lf = _state.get("lf")
@@ -165,9 +166,34 @@ def _thread_key(claims: dict, thread_id: str) -> str:
     return f"{claims['sub']}:{thread_id}"
 
 
-async def _agent(claims: dict, message: str | None, resuming: bool):
-    tool_list = await tools.build_tools(claims, claims["_token"], message, resuming)
-    return create_agent(_state["model"], tool_list, system_prompt=SYSTEM_PROMPT,
+async def _prior_write(cfg: dict) -> bool:
+    """Luồng này đã từng có lời gọi create_credit_request chưa (để hiểu 'gửi lại yêu cầu đó')."""
+    probe = create_agent(_state["model"], [], checkpointer=_state["checkpointer"])
+    snap = await probe.aget_state(cfg)
+    for m in (snap.values or {}).get("messages", []):
+        if any(tc.get("name") == "create_credit_request" for tc in (getattr(m, "tool_calls", None) or [])):
+            return True
+    return False
+
+
+def _model_for(span) -> ChatOpenAI:
+    """Mô hình cho một lượt: nối trace với LiteLLM bằng W3C `traceparent` + metadata Langfuse, để generation
+    LiteLLM ghi nằm TRONG trace `agent-chat` (cùng trace id, cha là span của lượt)."""
+    base = _state["model"]
+    trace_id, span_id = getattr(span, "trace_id", None), getattr(span, "id", None)
+    if not (trace_id and span_id):
+        return base
+    return base.model_copy(update={
+        "default_headers": {"traceparent": f"00-{trace_id}-{span_id}-01"},
+        "extra_body": {"metadata": {"existing_trace_id": trace_id, "parent_observation_id": span_id,
+                                    "generation_name": "litellm-llm", "tags": ["day28", "via-agent-api"]}},
+    })
+
+
+async def _agent(claims: dict, message: str | None, resuming: bool, cfg: dict | None = None, span=None):
+    prior = bool(cfg and message and not resuming and tools.is_resend(message) and await _prior_write(cfg))
+    tool_list = await tools.build_tools(claims, claims["_token"], message, resuming, prior_write=prior)
+    return create_agent(_model_for(span), tool_list, system_prompt=SYSTEM_PROMPT,
                         checkpointer=_state["checkpointer"])
 
 
@@ -217,7 +243,7 @@ async def _run_turn(claims: dict, thread_id: str, payload, message: str | None, 
     try:
         with trace_turn(name, _thread_key(claims, thread_id), claims["sub"],
                         {"message": message, "resume": resuming}) as (span, callbacks):
-            agent = await _agent(claims, message, resuming)
+            agent = await _agent(claims, message, resuming, cfg_base, span)
             cfg = {**cfg_base, "callbacks": callbacks}
             if not resuming:
                 snap = await agent.aget_state(cfg)
@@ -233,6 +259,12 @@ async def _run_turn(claims: dict, thread_id: str, payload, message: str | None, 
     except MCPToolError as exc:
         log.warning("lỗi công cụ: %s", exc)
         raise HTTPException(502, f"lỗi công cụ: {exc}") from exc
+    except (openai.APIConnectionError, openai.InternalServerError) as exc:
+        # gateway LLM (LiteLLM) đang khởi động lại/quá tải: báo rõ, cho client thử lại; checkpoint không hỏng
+        outcome = "unavailable"
+        log.warning("gateway LLM không sẵn sàng: %s", type(exc).__name__)
+        raise HTTPException(503, "gateway LLM tạm thời không sẵn sàng, vui lòng thử lại sau ít giây",
+                            headers={"Retry-After": "15"}) from exc
     except Exception as exc:
         log.exception("chat lỗi")
         raise HTTPException(500, f"agent lỗi: {type(exc).__name__}") from exc

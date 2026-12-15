@@ -71,6 +71,8 @@ def http(method: str, url: str, body=None, token: str | None = None, headers: di
             return e.code, json.loads(raw)
         except ValueError:
             return e.code, {"raw": raw[:300].decode("utf-8", "replace")}
+    except (urllib.error.URLError, ConnectionError, TimeoutError, OSError) as e:  # mất kết nối: mã 0, không văng
+        return 0, {"error": f"{type(e).__name__}: {e}"}
 
 
 TOKEN_USER: dict[str, str] = {}
@@ -526,7 +528,7 @@ def main() -> int:
         f"{sum(e['passed'] for e in extras.values())}/{len(extras)}; {time.time() - t_all:.0f}s ==")
     out_dir = ROOT / "evidence" / "test-runs"
     out_dir.mkdir(parents=True, exist_ok=True)
-    report = {"run_id": RUN_ID, "started_utc": RUN_ID, "seconds": round(time.time() - t_all, 1),
+    report = {"run_id": RUN_ID, "model": os.environ.get("MODEL_LABEL", ""), "started_utc": RUN_ID, "seconds": round(time.time() - t_all, 1),
               "passed": passed, "total": total, "results": results, "extras": extras, "log": LOG}
     (out_dir / f"{RUN_ID}.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     log(f"ghi {out_dir.relative_to(ROOT) / (RUN_ID + '.json')}")

@@ -1,0 +1,23 @@
+
+=== 1. Sửa CRM: C-1002 (sme) credit_vnd 310,000,000 -> 320,000,000
+    CDC -> Bronze -> Silver -> contract -> Gold: gold_version 16 -> 17 sau 40s; /facts/C-1002.credit_vnd = 320,000,000
+
+=== 2. Hỏi agent (analyst)
+    > Hạn mức tín dụng hiện tại của C-1002 là bao nhiêu và doanh thu đã xác nhận của khách này? 
+    < [done] tools=['read_crm', 'query_gold'] denied=[] answer='Hạn mức tín dụng hiện tại của khách hàng C-1002 (Doanh nghiệp tư nhân Giải pháp In ấn Sao Mai) là 320.000.000 VND. \n\nDoanh thu đã xác nhận của khách này là 422.'
+Hạn mức tín dụng hiện tại của khách hàng C-1002 (Doanh nghiệp tư nhân Giải pháp In ấn Sao Mai) là 320.000.000 VND. 
+
+Doanh thu đã xác nhận của khách này là 422.000.000 VND, theo Gold phiên bản 17. Dữ liệu được công bố vào ngày 15 tháng 12 năm 2026.
+
+=== 3. Đề xuất nâng hạn mức -> chờ duyệt
+    > Tạo yêu cầu nâng hạn mức 50.000.000 VND cho C-1002, lý do: mở rộng đơn hàng quý tới.
+    < [approval_required] tools=['create_credit_request'] denied=[] answer='Cần người có quyền duyệt: tạo yêu cầu nâng hạn mức 50,000,000 VND cho C-1002.'
+    status=approval_required pending={'action': 'create_credit_request', 'account_id': 'C-1002', 'requested_vnd': 50000000, 'reason': 'mở rộng đơn hàng quý tới.', 'message': 'Cần người có quyền duyệt: tạo yêu cầu nâng hạn mức 50,000,000 VND cho C-1002.'}
+
+=== 4. Người duyệt (analyst) đồng ý
+    HTTP 200: Yêu cầu nâng hạn mức 50.000.000 VND cho khách hàng C-1002 đã được tạo thành công với mã yêu cầu R-4555911341 và hiện đang ở trạng thái "submitted".
+    ERP: [['R-4555911341', 'C-1002', '50000000', 'submitted', 'analyst']]
+
+=== 5. Trace
+    Langfuse: http://127.0.0.1:28109 -> Tracing -> session 'analyst:demo-7ea4e1de' (trace 'agent-chat')
+    Grafana:  http://127.0.0.1:28105/d/day28-capstone

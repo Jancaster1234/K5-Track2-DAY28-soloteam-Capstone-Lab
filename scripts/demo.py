@@ -56,8 +56,9 @@ def main() -> int:
         step(4, "Người duyệt (analyst) đồng ý")
         code, body = A.resume(analyst, thread, True)
         print(f"    HTTP {code}: {body.get('answer', body)}")
-        print("    ERP:", A.sql(f"SELECT id, account_id, requested_vnd, status, created_by, approved_by "
-                                 f"FROM erp.credit_requests WHERE account_id='{acc}' ORDER BY created_at DESC LIMIT 1"))
+        rid = (__import__("re").search(r"R-\d+", body.get("answer", "")) or [None])[0]
+        print("    ERP:", A.sql(f"SELECT id, account_id, requested_vnd, status, created_by FROM erp.credit_requests "
+                                 f"WHERE id='{rid}'") if rid else "không thấy mã R- trong câu trả lời")
 
     step(5, "Trace")
     print(f"    Langfuse: http://127.0.0.1:28109 -> Tracing -> session 'analyst:{thread}' (trace 'agent-chat')")

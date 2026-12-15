@@ -139,6 +139,47 @@ def build_app(mcp: MCPServer, server: str):
                 return {"type": "http.request", "body": body, "more_body": False}
             return await receive()
 
+        role = (scope.get("day28_claims") or {}).get("role")
+        if role and any(m == "tools/list" for m, _ in methods):
+            return await inner(scope, replay, _filter_tools_send(send, role))
         await inner(scope, replay, send)
 
     return app
+
+
+def _filter_tools_send(send, role: str):
+    """Có JWT: `tools/list` chỉ trả công cụ vai trò được dùng (không lộ sự tồn tại của công cụ bị cấm)."""
+    start: dict | None = None
+    chunks: list[bytes] = []
+
+    async def wrapped(message):
+        nonlocal start
+        if message["type"] == "http.response.start":
+            start = message
+            return None
+        if message["type"] == "http.response.body":
+            chunks.append(message.get("body", b""))
+            if message.get("more_body"):
+                return None
+            data = b"".join(chunks)
+            headers = [(k, v) for k, v in (start or {}).get("headers", []) if k.lower() != b"content-length"]
+            ctype = dict((k.lower(), v) for k, v in headers).get(b"content-type", b"")
+            if b"json" in ctype:
+                try:
+                    payload = json.loads(data)
+                    items = payload if isinstance(payload, list) else [payload]
+                    for item in items:
+                        tools = (item.get("result") or {}).get("tools")
+                        if isinstance(tools, list):
+                            item["result"]["tools"] = [
+                                t for t in tools
+                                if t.get("name") not in auth.TOOL_ROLES or role in auth.TOOL_ROLES[t["name"]]]
+                    data = json.dumps(payload, ensure_ascii=False).encode()
+                except (ValueError, AttributeError, TypeError):
+                    pass
+            headers.append((b"content-length", str(len(data)).encode()))
+            await send({**(start or {"type": "http.response.start", "status": 200}), "headers": headers})
+            return await send({"type": "http.response.body", "body": data})
+        return await send(message)
+
+    return wrapped

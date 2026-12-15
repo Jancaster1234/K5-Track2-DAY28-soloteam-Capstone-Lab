@@ -34,6 +34,12 @@ Mục tiêu khác: `make status` · `make logs s=agent-api` · `make stop` · `m
 lại từ đầu). `make up` idempotent: chạy lại trên hệ đang chạy không làm hỏng dữ liệu. Đổi nhà cung cấp/model chỉ cần sửa
 `LLM_MODEL`/`LLM_API_KEY` trong `.llm.env` rồi `docker compose up -d litellm` (mọi service khác gọi alias `llm`).
 
+Thêm: `make variants` (9 biến thể câu hỏi, mô phỏng bộ ẩn) · `make load` (20 người đồng thời + chaos Qdrant/Kafka/LiteLLM).
+Đã chạy với `openai/gpt-4o-mini` và `openai/gpt-4.1-mini` (xem [evidence/test-runs/models/](evidence/test-runs/models/)).
+
+Kiến trúc CPU: mọi image đều có bản `amd64` và `arm64` (đã kiểm `docker manifest inspect`, gồm `vllm/vllm-openai-cpu`,
+`bitnamilegacy/minio`, `quay.io/debezium/connect`), nên chạy được trên Linux x86, Windows/WSL2 và Mac Apple Silicon.
+
 Windows: chạy trong Git Bash; nếu chưa có `make` thì `choco install make` (hoặc gõ trực tiếp lệnh trong [Makefile](Makefile)).
 
 ## Cổng (chỉ bind 127.0.0.1)

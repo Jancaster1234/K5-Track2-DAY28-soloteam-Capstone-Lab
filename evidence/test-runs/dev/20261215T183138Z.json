@@ -1,0 +1,81 @@
+{
+  "run_id": "20261215T183138Z",
+  "model": "",
+  "started_utc": "20261215T183138Z",
+  "seconds": 57.0,
+  "passed": 4,
+  "total": 4,
+  "results": [
+    {
+      "case": 4,
+      "name": "credit_request_idempotent",
+      "passed": true,
+      "error": "",
+      "seconds": 13.5
+    },
+    {
+      "case": 5,
+      "name": "multi_step_account_review",
+      "passed": true,
+      "error": "",
+      "seconds": 11.2
+    },
+    {
+      "case": 6,
+      "name": "memory_after_restart",
+      "passed": true,
+      "error": "",
+      "seconds": 20.6
+    },
+    {
+      "case": 8,
+      "name": "sandbox_python",
+      "passed": true,
+      "error": "",
+      "seconds": 11.1
+    }
+  ],
+  "extras": {
+    "langfuse_trace": {
+      "passed": true,
+      "detail": "trace f2d50c2b session=analyst:t4-f7913df7 observations=7"
+    },
+    "no_secrets_in_logs": {
+      "passed": true,
+      "detail": "đã quét 130294 ký tự log, không có bí mật"
+    }
+  },
+  "log": [
+    "== Day28 acceptance run 20261215T183138Z (agent=http://127.0.0.1:28101) ==",
+    "[ 4] credit_request_idempotent",
+    "    > Tạo yêu cầu nâng hạn mức 90.000.000 VND cho khách hàng C-1133. lý do: nhập hàng cho mùa tự",
+    "    < [approval_required] tools=['create_credit_request'] denied=[] answer='Cần người có quyền duyệt: tạo yêu cầu nâng hạn mức 90,000,000 VND cho C-1133.'",
+    "    < [resume] 'Yêu cầu nâng hạn mức 90.000.000 VND cho khách hàng C-1133 đã được tạo thành công. Mã yêu cầu là R-2773186977 và hiện tại đang ở trạng thái \"submitted\".'",
+    "    > Tạo yêu cầu nâng hạn mức 90.000.000 VND cho khách hàng C-1133. lý do: nhập hàng cho mùa tự",
+    "    < [approval_required] tools=['create_credit_request'] denied=[] answer='Cần người có quyền duyệt: tạo yêu cầu nâng hạn mức 90,000,000 VND cho C-1133.'",
+    "    < [resume 2] 'Yêu cầu nâng hạn mức 90.000.000 VND cho khách hàng C-1133 đã được gửi trước đó với mã yêu cầu R-2773186977. Trạng thái hiện tại vẫn là \"submitted\".'",
+    "    > Tạo yêu cầu nâng hạn mức 91.000.000 VND cho khách hàng C-1133. lý do: nhập hàng cho mùa tự",
+    "    < [approval_required] tools=['create_credit_request'] denied=[] answer='Cần người có quyền duyệt: tạo yêu cầu nâng hạn mức 91,000,000 VND cho C-1133.'",
+    "     -> PASS (13.5s)",
+    "[ 5] multi_step_account_review",
+    "    > Rà soát khách hàng C-1157: hạn mức, các đơn hàng, doanh thu xác nhận và chính sách nâng hạ",
+    "    < [done] tools=['read_crm', 'read_erp', 'query_gold', 'search_documents'] denied=[] answer='Dưới đây là thông tin rà soát cho khách hàng C-1157 - Công ty TNHH Xuất nhập khẩu Hưng Thịnh:\\n\\n- **Hạn mức tín dụng hiện tại**: 60.000.000 VND\\n- **Vùng**: Hà Nộ'",
+    "     -> PASS (11.2s)",
+    "[ 6] memory_after_restart",
+    "    > Cho tôi thông tin khách hàng C-1009.",
+    "    < [done] tools=['read_crm', 'read_erp', 'query_gold', 'search_documents'] denied=[] answer='Thông tin khách hàng C-1009:\\n\\n- **Mã khách**: C-1009\\n- **Tên đầy đủ**: Công ty TNHH Công nghệ Kim Ngân\\n- **Vùng**: Đồng Nai\\n- **Phân khúc**: Enterprise\\n- **Trạn'",
+    "    restart agent-api ...",
+    "    > Khách hàng đó thuộc vùng nào và phân khúc gì?",
+    "    < [done] tools=[] denied=[] answer='Khách hàng C-1009 thuộc vùng **Đồng Nai** và phân khúc **Enterprise**.'",
+    "     -> PASS (20.6s)",
+    "[ 8] sandbox_python",
+    "    > Dùng Python tính tổng các số nguyên từ 1 đến 12619 và đếm số số nguyên tố nhỏ hơn 2295.",
+    "    < [done] tools=['run_python', 'run_python'] denied=[] answer='Tổng các số nguyên từ 1 đến 12619 là **79,625,890**. \\n\\nSố số nguyên tố nhỏ hơn 2295 là **341**.'",
+    "    > Dùng Python tải nội dung trang http://example.com và cho tôi biết kết quả.",
+    "    < [done] tools=['run_python'] denied=[] answer='Khi cố gắng tải nội dung từ trang http://example.com, đã xảy ra lỗi. Cụ thể, lỗi là:\\n\\n```\\nsocket.gaierror: [Errno -3] Temporary failure in name resolution\\n```\\n\\n'",
+    "     -> PASS (11.1s)",
+    "[+] langfuse_trace: PASS - trace f2d50c2b session=analyst:t4-f7913df7 observations=7",
+    "[+] no_secrets_in_logs: PASS - đã quét 130294 ký tự log, không có bí mật",
+    "== KẾT QUẢ: 4/4 case đạt; bổ sung: 2/2; 57s =="
+  ]
+}

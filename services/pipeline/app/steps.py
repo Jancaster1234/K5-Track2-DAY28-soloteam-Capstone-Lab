@@ -144,7 +144,40 @@ def _parse(msg, prefix: str) -> tuple[dict, str | None]:
     return row, None
 
 
+CDC_SLOT = os.environ.get("CDC_SLOT", "day28_slot")
+
+
+def cdc_watchdog() -> dict | None:
+    """Tự phục hồi CDC: sau khi Kafka gián đoạn, Kafka Connect khởi động lại task Debezium nhưng replication
+    connection của task CŨ vẫn giữ slot ("replication slot is active for PID ...") -> CDC đứng yên dù connector
+    báo RUNNING. Dấu hiệu bền: mỗi lần task khởi động, Debezium mở kết nối JDBC mới; lúc bình thường kết nối
+    mới nhất của `cdc` mở cùng lúc với walsender giữ slot. Nếu có kết nối `cdc` mới hơn walsender giữ slot
+    quá 60s -> walsender đó thuộc task đã chết -> kết thúc nó (pg_signal_backend) để task mới chiếm slot."""
+    try:
+        with _ingest_conn() as conn:
+            row = conn.execute(
+                "SELECT s.active_pid, extract(epoch FROM a.backend_start) FROM pg_replication_slots s "
+                "JOIN pg_stat_activity a ON a.pid = s.active_pid WHERE s.slot_name = %s", [CDC_SLOT]).fetchone()
+            if not row:
+                return None
+            holder, holder_start = row
+            newest = conn.execute(
+                "SELECT max(extract(epoch FROM backend_start)) FROM pg_stat_activity "
+                "WHERE usename = 'cdc' AND pid <> %s", [holder]).fetchone()[0]
+            if newest is None or newest - holder_start < 60:
+                return None
+            conn.execute("SELECT pg_terminate_backend(%s)", [holder])
+            metrics.CDC_HEALS.inc()
+            log.warning("CDC watchdog: slot %s bị walsender %s của task cũ giữ (kết nối cdc mới hơn %.0fs) "
+                        "-> đã kết thúc để Debezium chiếm lại slot", CDC_SLOT, holder, newest - holder_start)
+            return {"terminated_pid": holder}
+    except Exception as exc:  # noqa: BLE001 - watchdog không được làm hỏng bước bronze
+        log.warning("CDC watchdog lỗi: %s", exc)
+        return None
+
+
 def step_bronze(run_id: str) -> dict:
+    cdc_watchdog()  # tự phục hồi CDC trước khi đọc Kafka
     done = _processed_offsets()
     consumer = Consumer({
         "bootstrap.servers": KAFKA, "group.id": "day28-bronze", "enable.auto.commit": False,

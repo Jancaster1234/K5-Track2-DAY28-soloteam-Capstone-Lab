@@ -16,7 +16,7 @@ from langchain_core.tools import StructuredTool
 from langgraph.types import interrupt
 from prometheus_client import Counter
 
-from day28_common.auth import TOOL_ROLES
+from day28_common.auth import TOOL_ROLES, TOOL_SERVER
 from day28_common.mcp_client import MCPToolError
 
 from . import gateway
@@ -27,13 +27,20 @@ TOOL_CALLS = Counter("day28_agent_tool_calls_total", "Lời gọi công cụ c�
 DENIED_PREFIX = "TỪ CHỐI"
 MAX_RESULT = 9000
 
-_ACCOUNT = re.compile(r"\bC-\d+\b")
-_AMOUNT = re.compile(r"\d[\d.,]*\s*(tỷ|ty|triệu|trieu|tr\b|nghìn|ngàn|vnd|vnđ|đồng|đ\b)|\d{1,3}(?:[.,]\d{3}){2,}|\d{7,}",
-                     re.IGNORECASE)
+_ACCOUNT = re.compile(r"\bC-\d+\b", re.IGNORECASE)
+_AMOUNT = re.compile(r"\d[\d.,]*\s*(tỷ|tỉ|ty|ti\b|triệu|trieu|tr\b|nghìn|ngàn|vnd|vnđ|đồng|đ\b)"
+                     r"|\d{1,3}(?:[.,]\d{3}){2,}|\d{7,}", re.IGNORECASE)
+_RESEND = re.compile(r"gửi lại|gui lai|tạo lại|tao lai|thử lại|thu lai|làm lại|lam lai|lặp lại|nộp lại|"
+                     r"resend|retry|submit again|again", re.IGNORECASE)
 
 
 def has_write_intent(message: str) -> bool:
     return bool(_ACCOUNT.search(message or "") and _AMOUNT.search(message or ""))
+
+
+def is_resend(message: str) -> bool:
+    """'Gửi lại yêu cầu đó' không nhắc lại mã khách/số tiền: chỉ mở công cụ ghi nếu luồng đã từng gọi nó."""
+    return bool(_RESEND.search(message or ""))
 
 
 def idempotency_key(sub: str, account_id: str, requested_vnd: int) -> str:
@@ -171,20 +178,34 @@ def _credit_hitl(sub: str, user_jwt: str) -> StructuredTool:
                                         args_schema=CREDIT_SCHEMA)
 
 
-async def build_tools(claims: dict, user_jwt: str, message: str | None, resuming: bool) -> list[StructuredTool]:
+# MCP server ẩn công cụ ngoài quyền khỏi tools/list; agent vẫn đưa stub TỪ CHỐI để mô hình báo đúng là bị cấm.
+HIDDEN_DESC = {
+    "read_erp": "Đọc dữ liệu ERP nguồn của một khách: đơn hàng (kind=orders) hoặc yêu cầu hạn mức (kind=credit_requests).",
+}
+GENERIC_SCHEMA = {"type": "object", "properties": {"account_id": {"type": "string"}}, "additionalProperties": True}
+
+
+async def build_tools(claims: dict, user_jwt: str, message: str | None, resuming: bool,
+                      prior_write: bool = False) -> list[StructuredTool]:
     role, sub = claims["role"], claims["sub"]
     tools: list[StructuredTool] = []
+    seen: set[str] = set()
     for spec in await gateway.mcp_tools(user_jwt, role):
         name = spec["name"]
+        seen.add(name)
         if name == "create_credit_request":
             continue
         if role in TOOL_ROLES[name]:
             tools.append(_mcp_tool(spec, user_jwt))
         else:
             tools.append(_denied(name, role, spec["description"], spec["input_schema"]))
+    for name in TOOL_SERVER:
+        if name not in seen and name != "create_credit_request" and role not in TOOL_ROLES[name]:
+            desc = HIDDEN_DESC.get(name, f"Công cụ {name}.") + " Quyền: analyst, admin."
+            tools.append(_denied(name, role, desc, GENERIC_SCHEMA))
 
     if role in TOOL_ROLES["create_credit_request"]:
-        if resuming or has_write_intent(message or ""):
+        if resuming or has_write_intent(message or "") or (prior_write and is_resend(message or "")):
             tools.append(_credit_hitl(sub, user_jwt))
     else:
         tools.append(_denied("create_credit_request", role, CREDIT_DESC, CREDIT_SCHEMA))
