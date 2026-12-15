@@ -1,0 +1,6 @@
+mcp==2.3.0
+uvicorn==0.57.0
+psycopg[binary]==3.3.10
+httpx==0.29.0
+pyjwt==2.15.1
+prometheus-client==0.26.0
