@@ -1,0 +1,16 @@
+== load/chaos 2026-12-15T17:59:21+00:00 ==
+1. Tải
+  [khởi động 1 người] {'users': 1, 'ok': 1, 'errors': 0, 'p50_s': 4.4, 'p95_s': 4.4, 'max_s': 4.4, 'wall_s': 4.4, 'throughput_chat_per_min': 13.7, 'http_codes': [200]}
+  [10 người đồng thời] {'users': 10, 'ok': 10, 'errors': 0, 'p50_s': 7.6, 'p95_s': 7.9, 'max_s': 7.9, 'wall_s': 7.9, 'throughput_chat_per_min': 76.2, 'http_codes': [200]}
+  [20 người đồng thời] {'users': 20, 'ok': 20, 'errors': 0, 'p50_s': 11.5, 'p95_s': 11.8, 'max_s': 12.0, 'wall_s': 12.0, 'throughput_chat_per_min': 99.7, 'http_codes': [200]}
+2. Chaos A: Qdrant tắt
+  [qdrant dừng] HTTP 200 status=done báo lỗi thật=True trích DOC-CREDIT=False :: 'Hiện tại, tôi không thể truy cập thông tin về điều kiện nâng hạn mức tín dụng. Bạn có thể thử lại sau hoặc liên hệ với bộ phận hỗ trợ để biết thêm chi'
+  [qdrant bật lại] search_documents phục hồi=True sau 2.3s
+3. Chaos B: Kafka tắt khi nguồn thay đổi
+  [kafka dừng] sửa C-1110 credit 1,054,000,000 -> 1,058,000,000 khi Kafka đang tắt; chờ 60s
+  [kafka dừng] Gold vẫn phục vụ: HTTP 200 credit_vnd=1054000000 v26
+  [kafka bật lại] CDC bắt kịp, Gold có giá trị mới=True sau 482.8s (gold_version=27); connector=RUNNING
+4. Chaos C: LiteLLM restart giữa lúc tải
+  [tải 10 người khi restart litellm] {'users': 10, 'ok': 0, 'errors': 10, 'p50_s': 2.6, 'p95_s': 27.8, 'max_s': 27.8, 'wall_s': 27.8, 'throughput_chat_per_min': 21.6, 'http_codes': [502, 503]}
+  [litellm restart] gateway sống lại sau 39.4s
+  [tải 10 người sau khi litellm phục hồi] {'users': 10, 'ok': 10, 'errors': 0, 'p50_s': 8.5, 'p95_s': 9.1, 'max_s': 9.1, 'wall_s': 9.1, 'throughput_chat_per_min': 65.7, 'http_codes': [200]}
