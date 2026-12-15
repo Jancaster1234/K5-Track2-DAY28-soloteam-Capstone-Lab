@@ -4,7 +4,7 @@ PY ?= $(shell python3 -c 'import sys;print(sys.executable)' 2>/dev/null || pytho
 DC := docker compose
 export MSYS_NO_PATHCONV := 1
 
-.PHONY: llm help init models up test verify stop down clean status logs demo evidence
+.PHONY: llm help init models up test variants load verify stop down clean status logs demo evidence
 
 help:
 	@echo "make init | models | up | test | verify | status | stop | down | clean | logs s=<svc> | demo"
@@ -24,6 +24,12 @@ up: init models    ## dựng toàn bộ hệ thống và chờ sẵn sàng
 
 test:              ## bộ test chấp nhận 10 case (gọi /chat thật)
 	@"$(PY)" tests/acceptance.py
+
+variants:          ## 9 biến thể (cách hỏi khác, số tiền bằng chữ, gửi lại, tiêm chỉ thị)
+	@"$(PY)" tests/variants.py
+
+load:              ## thử tải 20 người đồng thời + chaos (qdrant/kafka/litellm) -> evidence/load-chaos.txt
+	@"$(PY)" scripts/loadtest.py --users 20
 
 verify:            ## tự kiểm từng chặng CP1-CP6
 	@"$(PY)" scripts/verify.py
