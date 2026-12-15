@@ -350,6 +350,9 @@ def cp4() -> None:
               "get_document", "create_credit_request"}
     have = {t.split("-", 1)[-1] for t in admin_tools}
     mark(expect <= have, "tools/list qua gateway thấy đủ công cụ của 3 MCP server", f"{len(admin_tools)} công cụ")
+    viewer_tools = {t.split("-", 1)[-1] for t in next((x["tools"] for x in lists if x["role"] == "viewer"), [])}
+    mark(bool(viewer_tools) and not viewer_tools & {"read_erp", "create_credit_request"},
+         "tools/list bằng JWT viewer không lộ công cụ ngoài quyền", sorted(viewer_tools))
 
     viewer, analyst = A.login("viewer"), A.login("analyst")
     acc = A.sql_one("SELECT id FROM crm.accounts WHERE status='active' ORDER BY id LIMIT 1")

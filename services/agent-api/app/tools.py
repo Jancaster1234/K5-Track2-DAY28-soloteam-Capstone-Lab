@@ -16,7 +16,7 @@ from langchain_core.tools import StructuredTool
 from langgraph.types import interrupt
 from prometheus_client import Counter
 
-from day28_common.auth import TOOL_ROLES
+from day28_common.auth import TOOL_ROLES, TOOL_SERVER
 from day28_common.mcp_client import MCPToolError
 
 from . import gateway
@@ -171,17 +171,30 @@ def _credit_hitl(sub: str, user_jwt: str) -> StructuredTool:
                                         args_schema=CREDIT_SCHEMA)
 
 
+# MCP server ẩn công cụ ngoài quyền khỏi tools/list; agent vẫn đưa stub TỪ CHỐI để mô hình báo đúng là bị cấm.
+HIDDEN_DESC = {
+    "read_erp": "Đọc dữ liệu ERP nguồn của một khách: đơn hàng (kind=orders) hoặc yêu cầu hạn mức (kind=credit_requests).",
+}
+GENERIC_SCHEMA = {"type": "object", "properties": {"account_id": {"type": "string"}}, "additionalProperties": True}
+
+
 async def build_tools(claims: dict, user_jwt: str, message: str | None, resuming: bool) -> list[StructuredTool]:
     role, sub = claims["role"], claims["sub"]
     tools: list[StructuredTool] = []
+    seen: set[str] = set()
     for spec in await gateway.mcp_tools(user_jwt, role):
         name = spec["name"]
+        seen.add(name)
         if name == "create_credit_request":
             continue
         if role in TOOL_ROLES[name]:
             tools.append(_mcp_tool(spec, user_jwt))
         else:
             tools.append(_denied(name, role, spec["description"], spec["input_schema"]))
+    for name in TOOL_SERVER:
+        if name not in seen and name != "create_credit_request" and role not in TOOL_ROLES[name]:
+            desc = HIDDEN_DESC.get(name, f"Công cụ {name}.") + " Quyền: analyst, admin."
+            tools.append(_denied(name, role, desc, GENERIC_SCHEMA))
 
     if role in TOOL_ROLES["create_credit_request"]:
         if resuming or has_write_intent(message or ""):
