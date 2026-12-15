@@ -165,8 +165,19 @@ def _thread_key(claims: dict, thread_id: str) -> str:
     return f"{claims['sub']}:{thread_id}"
 
 
-async def _agent(claims: dict, message: str | None, resuming: bool):
-    tool_list = await tools.build_tools(claims, claims["_token"], message, resuming)
+async def _prior_write(cfg: dict) -> bool:
+    """Luồng này đã từng có lời gọi create_credit_request chưa (để hiểu 'gửi lại yêu cầu đó')."""
+    probe = create_agent(_state["model"], [], checkpointer=_state["checkpointer"])
+    snap = await probe.aget_state(cfg)
+    for m in (snap.values or {}).get("messages", []):
+        if any(tc.get("name") == "create_credit_request" for tc in (getattr(m, "tool_calls", None) or [])):
+            return True
+    return False
+
+
+async def _agent(claims: dict, message: str | None, resuming: bool, cfg: dict | None = None):
+    prior = bool(cfg and message and not resuming and tools.is_resend(message) and await _prior_write(cfg))
+    tool_list = await tools.build_tools(claims, claims["_token"], message, resuming, prior_write=prior)
     return create_agent(_state["model"], tool_list, system_prompt=SYSTEM_PROMPT,
                         checkpointer=_state["checkpointer"])
 
@@ -217,7 +228,7 @@ async def _run_turn(claims: dict, thread_id: str, payload, message: str | None, 
     try:
         with trace_turn(name, _thread_key(claims, thread_id), claims["sub"],
                         {"message": message, "resume": resuming}) as (span, callbacks):
-            agent = await _agent(claims, message, resuming)
+            agent = await _agent(claims, message, resuming, cfg_base)
             cfg = {**cfg_base, "callbacks": callbacks}
             if not resuming:
                 snap = await agent.aget_state(cfg)
