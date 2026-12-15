@@ -20,6 +20,7 @@ model_list:
 
 litellm_settings:
   callbacks: ["prometheus"]
+  require_auth_for_metrics_endpoint: false   # Prometheus scrape trong mạng nội bộ; cổng host chỉ bind 127.0.0.1
   success_callback: ["langfuse"]
   failure_callback: ["langfuse"]
   drop_params: true

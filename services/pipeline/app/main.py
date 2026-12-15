@@ -6,6 +6,7 @@ import threading
 import time
 from typing import Any
 
+import pyarrow as pa
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
@@ -35,6 +36,12 @@ class StepBody(BaseModel):
 def _restore_metrics() -> None:
     try:
         metrics.set_publication(lake.get_json("manifests/latest.json") or {})
+        for table in ("silver/accounts", "silver/orders", "silver/credit_requests", "gold/account_facts"):
+            dt = lake.delta(table)
+            if dt is not None:  # đọc số dòng từ metadata Delta, không quét dữ liệu
+                adds = pa.table(dt.get_add_actions(flatten=True))  # arro3 -> pyarrow
+                rows = sum(n or 0 for n in adds.column("num_records").to_pylist())
+                metrics.ROWS.labels(table=table).set(rows)
     except Exception as exc:  # noqa: BLE001 - MinIO có thể chưa sẵn sàng
         log.warning("chưa khôi phục được metrics: %s", exc)
 
