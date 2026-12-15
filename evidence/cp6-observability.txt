@@ -1,0 +1,9 @@
+== CP6 (cp6-observability) - 2026-12-15T16:45:52+00:00 - commit c7211ae
+  [PASS] Prometheus 10/10 target up  ::  ['agent-api', 'litellm', 'mcp-actions', 'mcp-data', 'mcp-knowledge', 'pipeline', 'prometheus', 'qdrant', 'research-agent', 'sandbox-runner']
+  [PASS] SLO rule đã nạp  ::  ['AgentAvailabilityLow', 'AgentLatencyHigh', 'PipelineStalled', 'PipelineErrors', 'ScrapeDown', 'day28:agent_chats:increase1h', 'day28:agent_availability:ratio_1h', 'day28:agent_chats:increase5m', 'day28:agent_latency:p95_5m']
+  [PASS] Grafana dashboard >= 12 panel có dữ liệu  ::  20/20 panel có dữ liệu; chưa có: []
+  [PASS] Langfuse: trace agent-chat có span tool  ::  tổng 110 trace; trace 0865d68a26bb…: 10 observation, loại=['AGENT', 'CHAIN', 'GENERATION', 'TOOL'], span=['run_python']
+  [PASS] Langfuse: có trace từ LiteLLM  ::  ['agent-chat', 'litellm-acompletion', 'litellm-aembedding', 'litellm-call_mcp_tool', 'litellm-list_mcp_tools']
+  [PASS] tắt pipeline -> alert ScrapeDown{job=pipeline} firing  ::  sau 90s
+  [PASS] bật lại pipeline -> alert hết  ::  sau 40s
+== CP6: 7 PASS, 0 FAIL, 0 SKIP (136s)

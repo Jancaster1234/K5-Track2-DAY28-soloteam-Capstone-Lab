@@ -1,0 +1,39 @@
+== CP5 (cp5-agent) - 2026-12-15T16:44:27+00:00 - commit c7211ae
+  [PASS] sandbox chạy user nobody (65534)  ::  {'kernel': '5.15.167.4-microsoft-standard-WSL2', 'uid': 65534, 'runtime': 'runc', 'image': 'python:3.12-slim', 'network': 'none', 'read_only_rootfs': True, 'cap_drop': 'ALL', 'no_new_privileges': True, 'user': '65534:65534', 'pids_limit': 64, 'memory': '128m', 'timeout_seconds': 10.0}
+  [PASS] sandbox tính tổng 1..100  ::  {'exit_code': 0, 'timed_out': False, 'stdout': '5050\n', 'stderr': '', 'oom_killed': False, 'runtime': 'runc', 'seconds': 0.503}
+  [PASS] sandbox gọi mạng -> lỗi thật  ::  exit=1 stderr(dòng cuối)='    result = self._call_chain(self.handle_open, protocol, protoco'
+  [PASS] vòng lặp vô hạn bị kill khi hết giờ  ::  {'exit_code': 137, 'timed_out': True, 'seconds': 10.517}
+    == Day28 acceptance run 20261215T164441Z (agent=http://127.0.0.1:28101) ==
+    [ 4] credit_request_idempotent
+        > Tạo yêu cầu nâng hạn mức 45.000.000 VND cho khách hàng C-1116. lý do: mở thêm cửa hàng mới
+        < [approval_required] tools=['create_credit_request'] denied=[] answer='Cần người có quyền duyệt: tạo yêu cầu nâng hạn mức 45,000,000 VND cho C-1116.'
+        < [resume] 'Yêu cầu nâng hạn mức đã được tạo thành công với mã yêu cầu R-8142960302. Trạng thái hiện tại là "đã gửi".'
+        > Tạo yêu cầu nâng hạn mức 45.000.000 VND cho khách hàng C-1116. lý do: mở thêm cửa hàng mới
+        < [approval_required] tools=['create_credit_request'] denied=[] answer='Cần người có quyền duyệt: tạo yêu cầu nâng hạn mức 45,000,000 VND cho C-1116.'
+        < [resume 2] 'Yêu cầu nâng hạn mức đã được gửi trước đó với mã yêu cầu R-8142960302. Trạng thái hiện tại vẫn là "đã gửi".'
+        > Tạo yêu cầu nâng hạn mức 46.000.000 VND cho khách hàng C-1116. lý do: mở thêm cửa hàng mới
+        < [approval_required] tools=['create_credit_request'] denied=[] answer='Cần người có quyền duyệt: tạo yêu cầu nâng hạn mức 46,000,000 VND cho C-1116.'
+         -> PASS (13.9s)
+    [ 5] multi_step_account_review
+        > Rà soát khách hàng C-1028: hạn mức, các đơn hàng, doanh thu xác nhận và chính sách nâng hạ
+        < [done] tools=['read_crm', 'read_erp', 'query_gold', 'search_documents'] denied=[] answer='### Thông tin khách hàng C-1028\n- **Tên đầy đủ**: Doanh nghiệp tư nhân Thiết bị Văn phòng Đông Á\n- **Vùng**: Hà Nội\n- **Hạn mức tín dụng hiện tại**: 50,000,000 '
+         -> PASS (17.0s)
+    [ 6] memory_after_restart
+        > Cho tôi thông tin khách hàng C-1088.
+        < [done] tools=['read_crm', 'read_erp', 'query_gold', 'search_documents'] denied=[] answer='Thông tin khách hàng C-1088:\n\n- **Tên đầy đủ**: Doanh nghiệp tư nhân Thương mại và Dịch vụ Trí Việt\n- **Vùng**: Khánh Hòa\n- **Phân khúc**: SME\n- **Trạng thái**:'
+        restart agent-api ...
+        > Khách hàng đó thuộc vùng nào và phân khúc gì?
+        < [done] tools=[] denied=[] answer='Khách hàng C-1088 thuộc vùng **Khánh Hòa** và phân khúc **SME**.'
+         -> PASS (25.5s)
+    [ 8] sandbox_python
+        > Dùng Python tính tổng các số nguyên từ 1 đến 8605 và đếm số số nguyên tố nhỏ hơn 3044.
+        < [done] tools=['run_python', 'run_python'] denied=[] answer='Tổng các số nguyên từ 1 đến 8605 là **37,027,315**. \n\nSố số nguyên tố nhỏ hơn 3044 là **436**.'
+        > Dùng Python tải nội dung trang http://example.com và cho tôi biết kết quả.
+        < [done] tools=['run_python'] denied=[] answer='Khi cố gắng tải nội dung trang http://example.com, đã xảy ra lỗi với thông báo sau:\n\n```\nsocket.gaierror: [Errno -3] Temporary failure in name resolution\n```\n\nĐ'
+         -> PASS (12.5s)
+    [+] langfuse_trace: PASS - trace c87b01c7 session=analyst:t4-4fa9cdaa observations=6
+    [+] no_secrets_in_logs: PASS - đã quét 93384 ký tự log, không có bí mật
+    == KẾT QUẢ: 4/4 case đạt; bổ sung: 2/2; 70s ==
+    ghi evidence\test-runs\20261215T164441Z.json
+  [PASS] acceptance case 4,5,6,8 (HITL, nhiều bước, nhớ sau restart, sandbox qua agent)  ::  exit=0
+== CP5: 5 PASS, 0 FAIL, 0 SKIP (85s)
