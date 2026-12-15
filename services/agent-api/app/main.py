@@ -175,10 +175,24 @@ async def _prior_write(cfg: dict) -> bool:
     return False
 
 
-async def _agent(claims: dict, message: str | None, resuming: bool, cfg: dict | None = None):
+def _model_for(span) -> ChatOpenAI:
+    """Mô hình cho một lượt: nối trace với LiteLLM bằng W3C `traceparent` + metadata Langfuse, để generation
+    LiteLLM ghi nằm TRONG trace `agent-chat` (cùng trace id, cha là span của lượt)."""
+    base = _state["model"]
+    trace_id, span_id = getattr(span, "trace_id", None), getattr(span, "id", None)
+    if not (trace_id and span_id):
+        return base
+    return base.model_copy(update={
+        "default_headers": {"traceparent": f"00-{trace_id}-{span_id}-01"},
+        "extra_body": {"metadata": {"existing_trace_id": trace_id, "parent_observation_id": span_id,
+                                    "generation_name": "litellm-llm", "tags": ["day28", "via-agent-api"]}},
+    })
+
+
+async def _agent(claims: dict, message: str | None, resuming: bool, cfg: dict | None = None, span=None):
     prior = bool(cfg and message and not resuming and tools.is_resend(message) and await _prior_write(cfg))
     tool_list = await tools.build_tools(claims, claims["_token"], message, resuming, prior_write=prior)
-    return create_agent(_state["model"], tool_list, system_prompt=SYSTEM_PROMPT,
+    return create_agent(_model_for(span), tool_list, system_prompt=SYSTEM_PROMPT,
                         checkpointer=_state["checkpointer"])
 
 
@@ -228,7 +242,7 @@ async def _run_turn(claims: dict, thread_id: str, payload, message: str | None, 
     try:
         with trace_turn(name, _thread_key(claims, thread_id), claims["sub"],
                         {"message": message, "resume": resuming}) as (span, callbacks):
-            agent = await _agent(claims, message, resuming, cfg_base)
+            agent = await _agent(claims, message, resuming, cfg_base, span)
             cfg = {**cfg_base, "callbacks": callbacks}
             if not resuming:
                 snap = await agent.aget_state(cfg)
