@@ -4,13 +4,16 @@ PY ?= $(shell python3 -c 'import sys;print(sys.executable)' 2>/dev/null || pytho
 DC := docker compose
 export MSYS_NO_PATHCONV := 1
 
-.PHONY: help init models up test verify stop down clean status logs demo evidence
+.PHONY: llm help init models up test verify stop down clean status logs demo evidence
 
 help:
 	@echo "make init | models | up | test | verify | status | stop | down | clean | logs s=<svc> | demo"
 
 init:              ## sinh .env (secret ngẫu nhiên, quyền 600) nếu chưa có
 	@bash scripts/init-env.sh
+
+llm:               ## nhập khóa mô hình (.llm.env), khởi động lại LiteLLM, thử chat
+	@"$(PY)" scripts/set_llm.py
 
 models:            ## tải mô hình embedding 384 chiều vào ./models (chỉ một lần)
 	@bash scripts/models.sh

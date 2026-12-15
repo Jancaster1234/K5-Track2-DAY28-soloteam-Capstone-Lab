@@ -28,6 +28,8 @@ make verify   # tự kiểm CP1-CP6 -> evidence/cp*.txt
 make demo     # đổi CRM -> Gold tăng version -> hỏi agent -> tạo yêu cầu (duyệt) -> link trace
 ```
 
+Cách nhanh để nhập/đổi khóa khi hệ đã chạy: `make llm` (chọn nhà cung cấp, dán khóa ẩn, tự khởi động lại LiteLLM và thử chat).
+
 Mục tiêu khác: `make status` · `make logs s=agent-api` · `make stop` · `make down` · `make clean` (xóa cả volume để thử
 lại từ đầu). `make up` idempotent: chạy lại trên hệ đang chạy không làm hỏng dữ liệu. Đổi nhà cung cấp/model chỉ cần sửa
 `LLM_MODEL`/`LLM_API_KEY` trong `.llm.env` rồi `docker compose up -d litellm` (mọi service khác gọi alias `llm`).
