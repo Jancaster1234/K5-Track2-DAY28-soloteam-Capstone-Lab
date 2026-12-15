@@ -11,6 +11,7 @@ PUBLISHED = Gauge("day28_pipeline_published_seconds", "Unix time lần công b�
 CDC_DELAY = Gauge("day28_pipeline_cdc_delay_seconds", "Độ trễ CDC (nguồn commit -> bronze) của sự kiện mới nhất")
 CONTRACT_FAILURES = Counter("day28_pipeline_contract_failures_total", "Số kiểm tra/sự kiện vi phạm", ["stage"])
 ROWS = Gauge("day28_pipeline_rows", "Số dòng theo bảng", ["table"])
+CDC_HEALS = Counter("day28_pipeline_cdc_heals_total", "Số lần watchdog gỡ kẹt replication slot")
 LAST_OK = Gauge("day28_pipeline_step_last_ok_seconds", "Unix time lần chạy ok gần nhất", ["step"])
 
 

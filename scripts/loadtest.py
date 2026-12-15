@@ -52,10 +52,11 @@ def load(users: int, label: str) -> dict:
     wall = time.time() - t0
     lat = sorted(dt for _, dt, _ in results)
     ok = sum(1 for c, _, s in results if c == 200 and s == "done")
+    codes = sorted({c for c, _, _ in results})
     p95 = lat[max(0, int(round(0.95 * len(lat))) - 1)]
     stats = {"users": users, "ok": ok, "errors": len(results) - ok, "p50_s": round(statistics.median(lat), 1),
              "p95_s": round(p95, 1), "max_s": round(lat[-1], 1), "wall_s": round(wall, 1),
-             "throughput_chat_per_min": round(len(results) / wall * 60, 1)}
+             "throughput_chat_per_min": round(len(results) / wall * 60, 1), "http_codes": codes}
     say(f"  [{label}] {stats}")
     return stats
 
@@ -95,7 +96,8 @@ def chaos_qdrant() -> None:
 def chaos_kafka() -> None:
     acc, credit, seg = A.sql("SELECT id, credit_vnd, segment FROM crm.accounts WHERE status='active' AND segment='mid' "
                              "ORDER BY md5(id || now()::text) LIMIT 1")[0]
-    new = int(credit) + 4_000_000
+    cap = A._caps()[seg]
+    new = int(credit) + 4_000_000 if int(credit) + 4_000_000 <= cap else int(credit) - 4_000_000
     A.compose("stop", "kafka")
     A.sql(f"UPDATE crm.accounts SET credit_vnd={new}, updated_at=now() WHERE id='{acc}'")
     say(f"  [kafka dừng] sửa {acc} credit {int(credit):,} -> {new:,} khi Kafka đang tắt; chờ 60s")
@@ -127,6 +129,8 @@ def chaos_litellm(users: int) -> None:
     ok, _ = wait(lambda: A.http("GET", "http://127.0.0.1:28108/health/liveliness")[0] == 200, 180, 2)
     say(f"  [litellm restart] gateway sống lại sau {round(time.time() - t0, 1)}s")
     th.join()
+    time.sleep(5)
+    load(users, f"tải {users} người sau khi litellm phục hồi")
 
 
 def main() -> int:

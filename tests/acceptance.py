@@ -71,6 +71,8 @@ def http(method: str, url: str, body=None, token: str | None = None, headers: di
             return e.code, json.loads(raw)
         except ValueError:
             return e.code, {"raw": raw[:300].decode("utf-8", "replace")}
+    except (urllib.error.URLError, ConnectionError, TimeoutError, OSError) as e:  # mất kết nối: mã 0, không văng
+        return 0, {"error": f"{type(e).__name__}: {e}"}
 
 
 TOKEN_USER: dict[str, str] = {}

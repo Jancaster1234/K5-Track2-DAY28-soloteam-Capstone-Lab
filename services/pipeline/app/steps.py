@@ -144,7 +144,35 @@ def _parse(msg, prefix: str) -> tuple[dict, str | None]:
     return row, None
 
 
+CDC_SLOT = os.environ.get("CDC_SLOT", "day28_slot")
+
+
+def cdc_watchdog() -> dict | None:
+    """Tự phục hồi CDC: sau khi Kafka gián đoạn, task Debezium khởi động lại nhưng slot vẫn bị replication
+    connection CŨ giữ ("replication slot is active for PID ...") -> CDC đứng yên dù connector báo RUNNING.
+    Dấu hiệu: có walsender mới hơn của `cdc` đang chờ trong khi slot bị walsender cũ nhất giữ quá 30s.
+    Xử lý: kết thúc walsender cũ (quyền pg_signal_backend) để Debezium chiếm lại slot ở lần thử kế tiếp."""
+    try:
+        with _ingest_conn() as conn:
+            row = conn.execute("SELECT active_pid FROM pg_replication_slots WHERE slot_name = %s", [CDC_SLOT]).fetchone()
+            holder = row[0] if row else None
+            ws = conn.execute(
+                "SELECT pid, extract(epoch FROM backend_start) FROM pg_stat_activity "
+                "WHERE backend_type = 'walsender' AND usename = 'cdc' ORDER BY backend_start").fetchall()
+            if not holder or len(ws) < 2 or ws[0][0] != holder or ws[-1][1] - ws[0][1] < 30:
+                return None
+            conn.execute("SELECT pg_terminate_backend(%s)", [holder])
+            metrics.CDC_HEALS.inc()
+            log.warning("CDC watchdog: slot %s bị walsender cũ %s giữ, %d walsender đang chờ -> đã kết thúc",
+                        CDC_SLOT, holder, len(ws) - 1)
+            return {"terminated_pid": holder, "waiting": len(ws) - 1}
+    except Exception as exc:  # noqa: BLE001 - watchdog không được làm hỏng bước bronze
+        log.warning("CDC watchdog lỗi: %s", exc)
+        return None
+
+
 def step_bronze(run_id: str) -> dict:
+    cdc_watchdog()  # tự phục hồi CDC trước khi đọc Kafka
     done = _processed_offsets()
     consumer = Consumer({
         "bootstrap.servers": KAFKA, "group.id": "day28-bronze", "enable.auto.commit": False,

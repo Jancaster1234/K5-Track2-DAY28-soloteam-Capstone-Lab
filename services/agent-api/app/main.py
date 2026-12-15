@@ -11,6 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 from langchain.agents import create_agent
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+import openai
 from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.types import Command
@@ -82,7 +83,7 @@ async def lifespan(_: FastAPI):
     await saver.setup()
     _state["checkpointer"] = saver
     _state["model"] = ChatOpenAI(model="llm", base_url=f"{config.LITELLM_URL}/v1", api_key=config.LITELLM_KEY,
-                                 temperature=0, max_tokens=config.LLM_MAX_TOKENS, timeout=120, max_retries=2)
+                                 temperature=0, max_tokens=config.LLM_MAX_TOKENS, timeout=120, max_retries=6)
     log.info("agent-api sẵn sàng (MCP qua %s)", config.MCP_VIA)
     yield
     lf = _state.get("lf")
@@ -258,6 +259,12 @@ async def _run_turn(claims: dict, thread_id: str, payload, message: str | None, 
     except MCPToolError as exc:
         log.warning("lỗi công cụ: %s", exc)
         raise HTTPException(502, f"lỗi công cụ: {exc}") from exc
+    except (openai.APIConnectionError, openai.InternalServerError) as exc:
+        # gateway LLM (LiteLLM) đang khởi động lại/quá tải: báo rõ, cho client thử lại; checkpoint không hỏng
+        outcome = "unavailable"
+        log.warning("gateway LLM không sẵn sàng: %s", type(exc).__name__)
+        raise HTTPException(503, "gateway LLM tạm thời không sẵn sàng, vui lòng thử lại sau ít giây",
+                            headers={"Retry-After": "15"}) from exc
     except Exception as exc:
         log.exception("chat lỗi")
         raise HTTPException(500, f"agent lỗi: {type(exc).__name__}") from exc
