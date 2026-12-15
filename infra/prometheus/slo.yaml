@@ -1,0 +1,51 @@
+groups:
+  - name: day28-slo-recording
+    interval: 30s
+    rules:
+      - record: day28:agent_chats:increase1h
+        expr: sum(increase(day28_agent_chats_total[1h]))
+      - record: day28:agent_availability:ratio_1h
+        # lượt thành công (done | approval_required) / tổng lượt (trừ 403 do người dùng không đủ quyền)
+        expr: |
+          sum(increase(day28_agent_chats_total{outcome=~"done|approval_required"}[1h]))
+          /
+          clamp_min(sum(increase(day28_agent_chats_total{outcome!="forbidden"}[1h])), 1)
+      - record: day28:agent_chats:increase5m
+        expr: sum(increase(day28_agent_chats_total[5m]))
+      - record: day28:agent_latency:p95_5m
+        expr: histogram_quantile(0.95, sum by (le) (rate(day28_agent_chat_seconds_bucket[5m])))
+
+  - name: day28-alerts
+    rules:
+      - alert: AgentAvailabilityLow
+        # chỉ cảnh báo khi đủ lưu lượng (>= 10 chat/giờ): hệ nhàn rỗi không báo sai
+        expr: day28:agent_availability:ratio_1h < 0.99 and day28:agent_chats:increase1h >= 10
+        for: 5m
+        labels: {severity: page}
+        annotations:
+          summary: "Tỷ lệ chat thành công 1h < 99% ({{ $value | humanizePercentage }})"
+      - alert: AgentLatencyHigh
+        expr: day28:agent_latency:p95_5m > 20 and day28:agent_chats:increase5m >= 5
+        for: 5m
+        labels: {severity: ticket}
+        annotations:
+          summary: "p95 thời gian chat 5 phút > 20s ({{ $value | humanizeDuration }})"
+      - alert: PipelineStalled
+        # nhịp tim Airflow: bước bronze chạy mỗi phút kể cả khi không có dữ liệu mới.
+        # KHÔNG dùng "thời gian từ lần publish cuối" (Gold chỉ đổi khi nguồn đổi -> báo sai lúc nhàn rỗi).
+        expr: sum(increase(day28_pipeline_steps_total{step="bronze",outcome="ok"}[15m])) < 1 or absent(day28_pipeline_steps_total{step="bronze",outcome="ok"})
+        for: 2m
+        labels: {severity: page}
+        annotations:
+          summary: "Bước bronze không chạy thành công lần nào trong 15 phút"
+      - alert: PipelineErrors
+        expr: sum by (step) (increase(day28_pipeline_steps_total{outcome=~"error|rejected|conflict"}[10m])) > 0
+        labels: {severity: ticket}
+        annotations:
+          summary: "Bước pipeline {{ $labels.step }} lỗi/bị chặn trong 10 phút"
+      - alert: ScrapeDown
+        expr: up == 0
+        for: 1m
+        labels: {severity: page}
+        annotations:
+          summary: "Target {{ $labels.job }} không scrape được"

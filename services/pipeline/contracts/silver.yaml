@@ -1,0 +1,104 @@
+# Hợp đồng dữ liệu tầng Silver (kiểu ODCS v3). Mỗi check là một câu SQL (DuckDB) trả về SỐ DÒNG VI PHẠM.
+# 0 = đạt. `rows` (nếu có) là câu lấy các dòng vi phạm để đưa vào quarantine.
+apiVersion: v3.0.0
+kind: DataContract
+id: vin-day28-silver
+name: Silver CRM/ERP
+version: 1.0.0
+status: active
+domain: credit
+dataProduct: day28-lakehouse
+description:
+  purpose: Chặn công bố Gold khi Silver vi phạm ràng buộc nghiệp vụ.
+segment_caps:          # trần hạn mức theo phân khúc (VND), khớp tài liệu DOC-CREDIT-02
+  sme: 400000000
+  mid: 2000000000
+  enterprise: 10000000000
+schema:
+  - name: accounts
+    physicalName: silver/accounts
+    quality:
+      - name: accounts_not_empty
+        type: sql
+        query: SELECT CASE WHEN COUNT(*) = 0 THEN 1 ELSE 0 END FROM accounts
+      - name: accounts_id_unique
+        type: sql
+        query: SELECT COUNT(*) - COUNT(DISTINCT id) FROM accounts
+      - name: accounts_id_format
+        type: sql
+        query: SELECT COUNT(*) FROM accounts WHERE NOT regexp_full_match(id, 'C-[0-9]+')
+        rows: SELECT * FROM accounts WHERE NOT regexp_full_match(id, 'C-[0-9]+')
+      - name: accounts_display_name_not_blank
+        type: sql
+        query: SELECT COUNT(*) FROM accounts WHERE display_name IS NULL OR trim(display_name) = ''
+        rows: SELECT * FROM accounts WHERE display_name IS NULL OR trim(display_name) = ''
+      - name: accounts_region_not_blank
+        type: sql
+        query: SELECT COUNT(*) FROM accounts WHERE region IS NULL OR trim(region) = ''
+        rows: SELECT * FROM accounts WHERE region IS NULL OR trim(region) = ''
+      - name: accounts_status_domain
+        type: sql
+        query: SELECT COUNT(*) FROM accounts WHERE status IS NULL OR status NOT IN ('active','paused','pending')
+        rows: SELECT * FROM accounts WHERE status IS NULL OR status NOT IN ('active','paused','pending')
+      - name: accounts_segment_domain
+        type: sql
+        query: SELECT COUNT(*) FROM accounts WHERE segment IS NULL OR segment NOT IN ('sme','mid','enterprise')
+        rows: SELECT * FROM accounts WHERE segment IS NULL OR segment NOT IN ('sme','mid','enterprise')
+      - name: accounts_credit_non_negative
+        type: sql
+        query: SELECT COUNT(*) FROM accounts WHERE credit_vnd IS NULL OR credit_vnd < 0
+        rows: SELECT * FROM accounts WHERE credit_vnd IS NULL OR credit_vnd < 0
+      - name: accounts_credit_within_segment_cap
+        type: sql
+        query: SELECT COUNT(*) FROM accounts a JOIN segment_caps c ON a.segment = c.segment WHERE a.credit_vnd > c.cap_vnd
+        rows: SELECT a.* FROM accounts a JOIN segment_caps c ON a.segment = c.segment WHERE a.credit_vnd > c.cap_vnd
+  - name: orders
+    physicalName: silver/orders
+    quality:
+      - name: orders_not_empty
+        type: sql
+        query: SELECT CASE WHEN COUNT(*) = 0 THEN 1 ELSE 0 END FROM orders
+      - name: orders_id_unique
+        type: sql
+        query: SELECT COUNT(*) - COUNT(DISTINCT id) FROM orders
+      - name: orders_id_format
+        type: sql
+        query: SELECT COUNT(*) FROM orders WHERE NOT regexp_full_match(id, 'O-[0-9]+')
+        rows: SELECT * FROM orders WHERE NOT regexp_full_match(id, 'O-[0-9]+')
+      - name: orders_account_fk
+        type: sql
+        query: SELECT COUNT(*) FROM orders o LEFT JOIN accounts a ON o.account_id = a.id WHERE a.id IS NULL
+        rows: SELECT o.* FROM orders o LEFT JOIN accounts a ON o.account_id = a.id WHERE a.id IS NULL
+      - name: orders_amount_non_negative
+        type: sql
+        query: SELECT COUNT(*) FROM orders WHERE amount_vnd IS NULL OR amount_vnd < 0
+        rows: SELECT * FROM orders WHERE amount_vnd IS NULL OR amount_vnd < 0
+      - name: orders_status_domain
+        type: sql
+        query: SELECT COUNT(*) FROM orders WHERE status IS NULL OR status NOT IN ('draft','confirmed','paid')
+        rows: SELECT * FROM orders WHERE status IS NULL OR status NOT IN ('draft','confirmed','paid')
+  - name: credit_requests
+    physicalName: silver/credit_requests
+    quality:
+      - name: credit_requests_id_unique
+        type: sql
+        query: SELECT COUNT(*) - COUNT(DISTINCT id) FROM credit_requests
+      - name: credit_requests_account_fk
+        type: sql
+        query: SELECT COUNT(*) FROM credit_requests r LEFT JOIN accounts a ON r.account_id = a.id WHERE a.id IS NULL
+        rows: SELECT r.* FROM credit_requests r LEFT JOIN accounts a ON r.account_id = a.id WHERE a.id IS NULL
+      - name: credit_requests_amount_positive
+        type: sql
+        query: SELECT COUNT(*) FROM credit_requests WHERE requested_vnd IS NULL OR requested_vnd <= 0
+        rows: SELECT * FROM credit_requests WHERE requested_vnd IS NULL OR requested_vnd <= 0
+      - name: credit_requests_status_domain
+        type: sql
+        query: SELECT COUNT(*) FROM credit_requests WHERE status NOT IN ('submitted','approved','rejected')
+        rows: SELECT * FROM credit_requests WHERE status NOT IN ('submitted','approved','rejected')
+      - name: credit_requests_idempotency_key_unique
+        type: sql
+        query: SELECT COUNT(*) - COUNT(DISTINCT idempotency_key) FROM credit_requests
+      - name: credit_requests_reason_not_blank
+        type: sql
+        query: SELECT COUNT(*) FROM credit_requests WHERE reason IS NULL OR trim(reason) = ''
+        rows: SELECT * FROM credit_requests WHERE reason IS NULL OR trim(reason) = ''

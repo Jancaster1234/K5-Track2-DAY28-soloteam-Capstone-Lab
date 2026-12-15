@@ -2,7 +2,11 @@
 
 | Họ tên | MSSV | GitHub | Vai chính | Vai phụ |
 |---|---|---|---|---|
-| _(điền)_ | | | | |
+| Bùi Phan Thanh Phúc | 2A202603981 | [Jancaster1234](https://github.com/Jancaster1234) | Platform, Data, Gateway/Tools, Agent, Observability | Tích hợp/Báo cáo |
+
+Nhóm **soloteam** có 1 thành viên nên một người đảm nhận mọi vai. Công việc được chia theo vai thành từng commit
+trên nhánh `feat/platform` (Hạ tầng -> Dữ liệu -> Gateway/Tools -> Agent -> Quan sát -> Kiểm thử/Báo cáo) rồi hợp nhất vào `main`
+bằng Pull Request.
 
 Vai gợi ý (nhóm 3 người gộp bớt, nhóm 6 người tách riêng):
 - **Platform**: compose, mạng, volume, healthcheck, `make up`, secret/env.

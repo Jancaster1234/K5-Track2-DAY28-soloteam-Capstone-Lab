@@ -1,0 +1,36 @@
+apiVersion: v3.0.0
+kind: DataContract
+id: vin-day28-documents
+name: Silver tài liệu chính sách
+version: 1.0.0
+status: active
+schema:
+  - name: documents
+    physicalName: silver/documents
+    quality:
+      - name: documents_not_empty
+        type: sql
+        query: SELECT CASE WHEN COUNT(*) = 0 THEN 1 ELSE 0 END FROM documents
+      - name: documents_id_unique
+        type: sql
+        query: SELECT COUNT(*) - COUNT(DISTINCT doc_id) FROM documents
+      - name: documents_id_format
+        type: sql
+        query: SELECT COUNT(*) FROM documents WHERE NOT regexp_full_match(doc_id, 'DOC-[A-Z]+-[0-9]{2,}')
+        rows: SELECT doc_id, title FROM documents WHERE NOT regexp_full_match(doc_id, 'DOC-[A-Z]+-[0-9]{2,}')
+      - name: documents_title_not_blank
+        type: sql
+        query: SELECT COUNT(*) FROM documents WHERE title IS NULL OR trim(title) = ''
+        rows: SELECT doc_id FROM documents WHERE title IS NULL OR trim(title) = ''
+      - name: documents_content_not_blank
+        type: sql
+        query: SELECT COUNT(*) FROM documents WHERE content IS NULL OR length(trim(content)) < 20
+        rows: SELECT doc_id FROM documents WHERE content IS NULL OR length(trim(content)) < 20
+      - name: documents_min_role_valid
+        type: sql
+        query: SELECT COUNT(*) FROM documents WHERE min_role IS NULL OR min_role NOT IN ('viewer','analyst','admin')
+        rows: SELECT doc_id, min_role FROM documents WHERE min_role IS NULL OR min_role NOT IN ('viewer','analyst','admin')
+      - name: documents_category_valid
+        type: sql
+        query: SELECT COUNT(*) FROM documents WHERE category NOT IN ('credit','order','data','ops','privacy','agent','vendor')
+        rows: SELECT doc_id, category FROM documents WHERE category NOT IN ('credit','order','data','ops','privacy','agent','vendor')

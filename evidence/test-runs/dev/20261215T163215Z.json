@@ -1,0 +1,38 @@
+{
+  "run_id": "20261215T163215Z",
+  "started_utc": "20261215T163215Z",
+  "seconds": 15.2,
+  "passed": 1,
+  "total": 1,
+  "results": [
+    {
+      "case": 8,
+      "name": "sandbox_python",
+      "passed": true,
+      "error": "",
+      "seconds": 14.1
+    }
+  ],
+  "extras": {
+    "langfuse_trace": {
+      "passed": true,
+      "detail": "trace 133903c8 session=viewer:ccd68fdaff1c46749a5b45ec42b54ef2 observations=6"
+    },
+    "no_secrets_in_logs": {
+      "passed": true,
+      "detail": "đã quét 8104 ký tự log, không có bí mật"
+    }
+  },
+  "log": [
+    "== Day28 acceptance run 20261215T163215Z (agent=http://127.0.0.1:28101) ==",
+    "[ 8] sandbox_python",
+    "    > Dùng Python tính tổng các số nguyên từ 1 đến 16651 và đếm số số nguyên tố nhỏ hơn 3841.",
+    "    < [done] tools=['run_python', 'run_python'] denied=[] answer='Tổng các số nguyên từ 1 đến 16651 là **138636226**. \\n\\nSố số nguyên tố nhỏ hơn 3841 là **532**.'",
+    "    > Dùng Python tải nội dung trang http://example.com và cho tôi biết kết quả.",
+    "    < [done] tools=['run_python'] denied=[] answer='Khi cố gắng tải nội dung từ trang http://example.com, đã xảy ra lỗi. Cụ thể, lỗi là \"Temporary failure in name resolution\", có nghĩa là không thể xác định địa c'",
+    "     -> PASS (14.1s)",
+    "[+] langfuse_trace: PASS - trace 133903c8 session=viewer:ccd68fdaff1c46749a5b45ec42b54ef2 observations=6",
+    "[+] no_secrets_in_logs: PASS - đã quét 8104 ký tự log, không có bí mật",
+    "== KẾT QUẢ: 1/1 case đạt; bổ sung: 2/2; 15s =="
+  ]
+}
