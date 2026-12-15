@@ -148,24 +148,29 @@ CDC_SLOT = os.environ.get("CDC_SLOT", "day28_slot")
 
 
 def cdc_watchdog() -> dict | None:
-    """Tự phục hồi CDC: sau khi Kafka gián đoạn, task Debezium khởi động lại nhưng slot vẫn bị replication
-    connection CŨ giữ ("replication slot is active for PID ...") -> CDC đứng yên dù connector báo RUNNING.
-    Dấu hiệu: có walsender mới hơn của `cdc` đang chờ trong khi slot bị walsender cũ nhất giữ quá 30s.
-    Xử lý: kết thúc walsender cũ (quyền pg_signal_backend) để Debezium chiếm lại slot ở lần thử kế tiếp."""
+    """Tự phục hồi CDC: sau khi Kafka gián đoạn, Kafka Connect khởi động lại task Debezium nhưng replication
+    connection của task CŨ vẫn giữ slot ("replication slot is active for PID ...") -> CDC đứng yên dù connector
+    báo RUNNING. Dấu hiệu bền: mỗi lần task khởi động, Debezium mở kết nối JDBC mới; lúc bình thường kết nối
+    mới nhất của `cdc` mở cùng lúc với walsender giữ slot. Nếu có kết nối `cdc` mới hơn walsender giữ slot
+    quá 60s -> walsender đó thuộc task đã chết -> kết thúc nó (pg_signal_backend) để task mới chiếm slot."""
     try:
         with _ingest_conn() as conn:
-            row = conn.execute("SELECT active_pid FROM pg_replication_slots WHERE slot_name = %s", [CDC_SLOT]).fetchone()
-            holder = row[0] if row else None
-            ws = conn.execute(
-                "SELECT pid, extract(epoch FROM backend_start) FROM pg_stat_activity "
-                "WHERE backend_type = 'walsender' AND usename = 'cdc' ORDER BY backend_start").fetchall()
-            if not holder or len(ws) < 2 or ws[0][0] != holder or ws[-1][1] - ws[0][1] < 30:
+            row = conn.execute(
+                "SELECT s.active_pid, extract(epoch FROM a.backend_start) FROM pg_replication_slots s "
+                "JOIN pg_stat_activity a ON a.pid = s.active_pid WHERE s.slot_name = %s", [CDC_SLOT]).fetchone()
+            if not row:
+                return None
+            holder, holder_start = row
+            newest = conn.execute(
+                "SELECT max(extract(epoch FROM backend_start)) FROM pg_stat_activity "
+                "WHERE usename = 'cdc' AND pid <> %s", [holder]).fetchone()[0]
+            if newest is None or newest - holder_start < 60:
                 return None
             conn.execute("SELECT pg_terminate_backend(%s)", [holder])
             metrics.CDC_HEALS.inc()
-            log.warning("CDC watchdog: slot %s bị walsender cũ %s giữ, %d walsender đang chờ -> đã kết thúc",
-                        CDC_SLOT, holder, len(ws) - 1)
-            return {"terminated_pid": holder, "waiting": len(ws) - 1}
+            log.warning("CDC watchdog: slot %s bị walsender %s của task cũ giữ (kết nối cdc mới hơn %.0fs) "
+                        "-> đã kết thúc để Debezium chiếm lại slot", CDC_SLOT, holder, newest - holder_start)
+            return {"terminated_pid": holder}
     except Exception as exc:  # noqa: BLE001 - watchdog không được làm hỏng bước bronze
         log.warning("CDC watchdog lỗi: %s", exc)
         return None

@@ -94,7 +94,7 @@ GRANT USAGE ON SCHEMA crm, erp TO cdc;
 GRANT SELECT ON crm.accounts, erp.orders, erp.credit_requests TO cdc;
 
 -- watchdog CDC trong pipeline: được kết thúc replication connection cũ đang giữ slot (không phải superuser)
-GRANT pg_signal_backend TO ingest;
+GRANT pg_signal_backend, pg_read_all_stats TO ingest;
 GRANT USAGE ON SCHEMA serving TO ingest;
 GRANT SELECT, INSERT, UPDATE, DELETE ON serving.account_features TO ingest;
 
