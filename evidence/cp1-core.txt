@@ -1,4 +1,4 @@
-== CP1 (cp1-core) - 2026-12-15T16:39:03+00:00 - commit c7211ae
+== CP1 (cp1-core) - 2026-12-15T18:26:18+00:00 - commit 489897d
   [PASS] pg_isready  ::  /var/run/postgresql:5432 - accepting connections
   [PASS] \dx có extension vector  ::  vector 1.0.0
   [PASS] wal_level = logical  ::  logical
@@ -11,8 +11,8 @@
   [PASS] LiteLLM /health/liveliness  ::  HTTP 200 I'm alive!
   [PASS] LiteLLM key sai -> 401  ::  HTTP 401
   [PASS] embeddings qua alias embed = 384 chiều  ::  HTTP 200 dim=384
-  [PASS] LiteLLM ghi spend log cho key pipeline (model embed)  ::  14 bản ghi, spend=0 USD (embedding tự host, giá 0)
+  [PASS] LiteLLM ghi spend log cho key pipeline (model embed)  ::  6 bản ghi, spend=0 USD (embedding tự host, giá 0)
   [PASS] virtual key agent có ngân sách  ::  alias=agent-api max_budget=1.0 models=['llm', 'embed']
   [PASS] chat qua alias llm  ::  HTTP 200 model=llm -> 'Chào!'
-  [PASS] /metrics/ có chuỗi litellm_*  ::  112 metric, vd ['litellm_accounting_batch_deliveries', 'litellm_accounting_batch_seconds', 'litellm_accounting_batch_seconds_created', 'litellm_accounting_delivery_table_bytes']
+  [PASS] /metrics/ có chuỗi litellm_*  ::  114 metric, vd ['litellm_accounting_batch_deliveries', 'litellm_accounting_batch_seconds', 'litellm_accounting_batch_seconds_created', 'litellm_accounting_delivery_table_bytes']
 == CP1: 16 PASS, 0 FAIL, 0 SKIP (5s)

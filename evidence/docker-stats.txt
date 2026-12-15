@@ -1,51 +1,51 @@
-# docker stats --no-stream (2026-12-15T16:04:45Z), commit 5756c3b
+# docker stats --no-stream (2026-12-15T18:36:32Z), sau khi dựng lại từ máy trống và chạy test
 Docker 28.0.4 | Docker Desktop | kernel 5.15.167.4-microsoft-standard-WSL2 | x86_64 | CPUs=16 | Mem=12545503232
-vin-day28-agent-api-1|143.9MiB / 512MiB|0.58%
-vin-day28-airflow-1|802.8MiB / 1.758GiB|0.67%
-vin-day28-airflow-scheduler-1|492MiB / 1.758GiB|7.63%
-vin-day28-clickhouse-1|571.3MiB / 2GiB|20.03%
-vin-day28-connect-1|469.3MiB / 1.27GiB|2.99%
-vin-day28-grafana-1|115.8MiB / 512MiB|0.76%
-vin-day28-kafka-1|320.5MiB / 1.172GiB|4.83%
-vin-day28-langfuse-web-1|817.4MiB / 2GiB|5.07%
-vin-day28-langfuse-worker-1|311MiB / 1.465GiB|118.94%
-vin-day28-litellm-1|1.013GiB / 2GiB|0.88%
-vin-day28-mcp-actions-1|62.48MiB / 384MiB|0.51%
-vin-day28-mcp-data-1|69.42MiB / 384MiB|0.50%
-vin-day28-mcp-knowledge-1|57.32MiB / 384MiB|0.44%
-vin-day28-minio-1|306.1MiB / 800MiB|0.00%
-vin-day28-pipeline-1|327.9MiB / 2GiB|76.21%
-vin-day28-postgres-1|129.3MiB / 1GiB|8.27%
-vin-day28-prometheus-1|62.36MiB / 512MiB|0.39%
-vin-day28-qdrant-1|68.77MiB / 1GiB|0.88%
-vin-day28-redis-1|9.605MiB / 256MiB|0.82%
-vin-day28-research-agent-1|62.29MiB / 384MiB|0.51%
-vin-day28-sandbox-runner-1|49.07MiB / 384MiB|1.54%
-vin-day28-vllm-embedding-1|2.761GiB / 5GiB|4.72%
+vin-day28-agent-api-1|157.8MiB / 512MiB|0.23%
+vin-day28-airflow-1|1.042GiB / 1.758GiB|0.13%
+vin-day28-airflow-scheduler-1|477.6MiB / 1.758GiB|2.07%
+vin-day28-clickhouse-1|800.8MiB / 2GiB|7.76%
+vin-day28-connect-1|464.8MiB / 1.27GiB|1.54%
+vin-day28-grafana-1|179.4MiB / 512MiB|0.48%
+vin-day28-kafka-1|326.9MiB / 1.172GiB|1.90%
+vin-day28-langfuse-web-1|911.9MiB / 2GiB|1.80%
+vin-day28-langfuse-worker-1|323.7MiB / 1.465GiB|60.13%
+vin-day28-litellm-1|795MiB / 2GiB|0.24%
+vin-day28-mcp-actions-1|43.7MiB / 384MiB|0.22%
+vin-day28-mcp-data-1|66.77MiB / 384MiB|0.57%
+vin-day28-mcp-knowledge-1|43.51MiB / 384MiB|0.21%
+vin-day28-minio-1|354.9MiB / 800MiB|0.00%
+vin-day28-pipeline-1|181.2MiB / 2GiB|0.28%
+vin-day28-postgres-1|170.3MiB / 1GiB|14.23%
+vin-day28-prometheus-1|77.53MiB / 512MiB|0.12%
+vin-day28-qdrant-1|164.7MiB / 1GiB|0.36%
+vin-day28-redis-1|14.18MiB / 256MiB|1.58%
+vin-day28-research-agent-1|58.07MiB / 384MiB|0.21%
+vin-day28-sandbox-runner-1|38.14MiB / 384MiB|26.58%
+vin-day28-vllm-embedding-1|2.751GiB / 5GiB|1.33%
 
-agent-api|Up 22 minutes (healthy)
-airflow-init|Exited (0) 22 minutes ago
-airflow-scheduler|Up 22 minutes (healthy)
-airflow|Up 53 minutes (healthy)
-clickhouse|Up 52 minutes (healthy)
-connect|Up 54 minutes (healthy)
-grafana|Up 14 minutes (healthy)
-kafka|Up 54 minutes (healthy)
-langfuse-web|Up 52 minutes (healthy)
-langfuse-worker|Up 52 minutes (healthy)
-litellm-init|Exited (0) 22 minutes ago
-litellm|Up 18 minutes (healthy)
-mcp-actions|Up 22 minutes (healthy)
-mcp-data|Up 22 minutes (healthy)
-mcp-knowledge|Up 22 minutes (healthy)
-minio|Up 54 minutes (healthy)
-pipeline|Up 3 minutes (healthy)
-postgres|Up 54 minutes (healthy)
-prometheus|Up 54 minutes (healthy)
-qdrant|Up 54 minutes (healthy)
-redis|Up 54 minutes (healthy)
-register-cdc|Exited (0) 22 minutes ago
-research-agent|Up 22 minutes (healthy)
-sandbox-runner|Up 22 minutes (healthy)
-seed|Exited (0) 22 minutes ago
-vllm-embedding|Up 30 minutes (healthy)
+agent-api|Up 4 minutes (healthy)
+airflow-init|Exited (0) 24 minutes ago
+airflow-scheduler|Up 24 minutes (healthy)
+airflow|Up 24 minutes (healthy)
+clickhouse|Up 25 minutes (healthy)
+connect|Up 25 minutes (healthy)
+grafana|Up 25 minutes (healthy)
+kafka|Up 25 minutes (healthy)
+langfuse-web|Up 25 minutes (healthy)
+langfuse-worker|Up 25 minutes (healthy)
+litellm-init|Exited (0) 24 minutes ago
+litellm|Up 25 minutes (healthy)
+mcp-actions|Up 25 minutes (healthy)
+mcp-data|Up 25 minutes (healthy)
+mcp-knowledge|Up 25 minutes (healthy)
+minio|Up 25 minutes (healthy)
+pipeline|Up 2 minutes (healthy)
+postgres|Up 25 minutes (healthy)
+prometheus|Up 25 minutes (healthy)
+qdrant|Up 25 minutes (healthy)
+redis|Up 25 minutes (healthy)
+register-cdc|Exited (0) 24 minutes ago
+research-agent|Up 25 minutes (healthy)
+sandbox-runner|Up 25 minutes (healthy)
+seed|Exited (0) 25 minutes ago
+vllm-embedding|Up 25 minutes (healthy)

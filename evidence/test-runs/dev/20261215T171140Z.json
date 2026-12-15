@@ -1,0 +1,37 @@
+{
+  "run_id": "20261215T171140Z",
+  "model": "",
+  "started_utc": "20261215T171140Z",
+  "seconds": 11.9,
+  "passed": 1,
+  "total": 1,
+  "results": [
+    {
+      "case": 1,
+      "name": "crm_lookup",
+      "passed": true,
+      "error": "",
+      "seconds": 5.9
+    }
+  ],
+  "extras": {
+    "langfuse_trace": {
+      "passed": true,
+      "detail": "trace 63d75702 session=analyst:f950ff6eada34c5598bdaec6fdf30a79 observations=7"
+    },
+    "no_secrets_in_logs": {
+      "passed": true,
+      "detail": "đã quét 13381 ký tự log, không có bí mật"
+    }
+  },
+  "log": [
+    "== Day28 acceptance run 20261215T171140Z (agent=http://127.0.0.1:28101) ==",
+    "[ 1] crm_lookup",
+    "    > Hạn mức tín dụng của khách hàng C-1007 là bao nhiêu?",
+    "    < [done] tools=['read_crm'] denied=[] answer='Hạn mức tín dụng của khách hàng C-1007 (Doanh nghiệp tư nhân Phân phối Kim Ngân) là 290.000.000 VND, thuộc vùng Cần Thơ.'",
+    "     -> PASS (5.9s)",
+    "[+] langfuse_trace: PASS - trace 63d75702 session=analyst:f950ff6eada34c5598bdaec6fdf30a79 observations=7",
+    "[+] no_secrets_in_logs: PASS - đã quét 13381 ký tự log, không có bí mật",
+    "== KẾT QUẢ: 1/1 case đạt; bổ sung: 2/2; 12s =="
+  ]
+}

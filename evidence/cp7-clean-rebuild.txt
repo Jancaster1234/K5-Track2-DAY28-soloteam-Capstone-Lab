@@ -1,0 +1,23 @@
+# Dựng lại từ máy trống: 2026-12-15T18:10:56Z, commit 489897d
+# docker compose down -v (0 volume còn lại), xóa .env; rồi tương đương 'make up' (Windows không có make):
+$ bash scripts/init-env.sh
+init-env: .env sẵn sàng (37 biến mới).
+$ bash scripts/models.sh
+models: models/paraphrase-multilingual-MiniLM-L12-v2 đã có
+$ docker compose up -d --build --remove-orphans
+ Container vin-day28-mcp-knowledge-1  Healthy
+ Container vin-day28-mcp-actions-1  Healthy
+ Container vin-day28-litellm-init-1  Exited
+ Container vin-day28-agent-api-1  Starting
+ Container vin-day28-agent-api-1  Started
+$ python scripts/wait_ready.py
+  redis                service   running   healthy    Up 2 minutes (healthy)
+  register-cdc         one-shot  exited    -          Exited (0) 2 minutes ago
+  research-agent       service   running   healthy    Up 2 minutes (healthy)
+  sandbox-runner       service   running   healthy    Up 2 minutes (healthy)
+  seed                 one-shot  exited    -          Exited (0) 2 minutes ago
+  vllm-embedding       service   running   healthy    Up 2 minutes (healthy)
+up: XONG sau 89s - 22 container chạy lâu healthy, 4 job một lần thoát 0.
+    agent-api http://127.0.0.1:28101  airflow :28102  grafana :28105  langfuse :28109
+# make up: 185s
+# Gold + docs sẵn sàng: 18:20:11Z

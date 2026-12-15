@@ -1,12 +1,12 @@
-== CP2 (cp2-cdc) - 2026-12-15T16:39:08+00:00 - commit c7211ae
+== CP2 (cp2-cdc) - 2026-12-15T18:26:23+00:00 - commit 489897d
     seed=28 counts={'accounts': 200, 'orders': 2000, 'credit_requests': 300} sha256=d04f3c7fb220ba60b20d9d32811f823b84383699df50896cafc9079681cd239e
     seed=28 counts={'accounts': 200, 'orders': 2000, 'credit_requests': 300} sha256=d04f3c7fb220ba60b20d9d32811f823b84383699df50896cafc9079681cd239e
     seed=7 counts={'accounts': 200, 'orders': 2000, 'credit_requests': 300} sha256=28dbe1243462067e121a19304718f74d0261594ba2d3e462d14c8d8d9960522d
   [PASS] bộ sinh xác định: 2 lần seed 28 cùng checksum  ::  d04f3c7fb220ba60b20d9d32811f823b84383699df50896cafc9079681cd239e
   [PASS] seed khác -> checksum khác  ::  seed 7 = 28dbe1243462067e121a19304718f74d0261594ba2d3e462d14c8d8d9960522d
-  [PASS] dữ liệu đã nạp Postgres  ::  {'crm.accounts': 200, 'erp.orders': 2000, 'erp.credit_requests': 305}
+  [PASS] dữ liệu đã nạp Postgres  ::  {'crm.accounts': 200, 'erp.orders': 2000, 'erp.credit_requests': 304}
   [PASS] Debezium connector vin-cdc RUNNING  ::  connector=RUNNING tasks=['RUNNING']
   [PASS] ba topic vin.*  ::  ['vin.crm.accounts', 'vin.erp.credit_requests', 'vin.erp.orders']
-  [PASS] snapshot đủ dòng (offset cuối >= số dòng nguồn)  ::  {'vin.crm.accounts': 208, 'vin.erp.credit_requests': 308, 'vin.erp.orders': 2000}
-  [PASS] sửa credit_vnd C-1138 270,000,000 -> 275,000,000: có sự kiện trong topic  ::  sau 7.9s, offset 208 -> 209, op=u after.credit_vnd=275000000
-== CP2: 7 PASS, 0 FAIL, 0 SKIP (25s)
+  [PASS] snapshot đủ dòng (offset cuối >= số dòng nguồn)  ::  {'vin.crm.accounts': 200, 'vin.erp.credit_requests': 304, 'vin.erp.orders': 2000}
+  [PASS] sửa credit_vnd C-1184 200,000,000 -> 205,000,000: có sự kiện trong topic  ::  sau 7.1s, offset 200 -> 201, op=u after.credit_vnd=205000000
+== CP2: 7 PASS, 0 FAIL, 0 SKIP (19s)

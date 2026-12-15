@@ -1,13 +1,14 @@
-== CP4 (cp4-gateway-mcp-a2a) - 2026-12-15T16:44:20+00:00 - commit c7211ae
+== CP4 (cp4-gateway-mcp-a2a) - 2026-12-15T18:31:17+00:00 - commit 489897d
     tools/list qua LiteLLM /mcp (admin): ['mcp_actions-create_credit_request', 'mcp_data-describe_dataset', 'mcp_data-get_lineage', 'mcp_data-query_gold', 'mcp_data-read_crm', 'mcp_data-read_erp', 'mcp_knowledge-get_document', 'mcp_knowledge-search_documents']
-    tools/list qua LiteLLM /mcp (viewer): ['mcp_actions-create_credit_request', 'mcp_data-describe_dataset', 'mcp_data-get_lineage', 'mcp_data-query_gold', 'mcp_data-read_crm', 'mcp_data-read_erp', 'mcp_knowledge-get_document', 'mcp_knowledge-search_documents']
+    tools/list qua LiteLLM /mcp (viewer): ['mcp_data-describe_dataset', 'mcp_data-get_lineage', 'mcp_data-query_gold', 'mcp_data-read_crm', 'mcp_knowledge-get_document', 'mcp_knowledge-search_documents']
   [PASS] tools/list qua gateway thấy đủ công cụ của 3 MCP server  ::  8 công cụ
+  [PASS] tools/list bằng JWT viewer không lộ công cụ ngoài quyền  ::  ['describe_dataset', 'get_document', 'get_lineage', 'query_gold', 'read_crm', 'search_documents']
   [PASS] viewer gọi read_erp qua backend -> 403  ::  HTTP 403 vai trò 'viewer' không được dùng công cụ 'read_erp'
   [PASS] viewer gọi read_erp thẳng vào mcp-data -> 403  ::  HTTP 403 {'error': "TỪ CHỐI: vai trò 'viewer' không được dùng công cụ 'read_erp'"}
   [PASS] gọi tools/call vào mcp-data không có JWT -> 401  ::  HTTP 401
-  [PASS] create_credit_request 2 lần cùng key -> 1 dòng  ::  R-7716783145 created=True / replay created=False, số dòng=1
-    (đã xóa dòng thử R-7716783145)
+  [PASS] create_credit_request 2 lần cùng key -> 1 dòng  ::  R-3131400448 created=True / replay created=False, số dòng=1
+    (đã xóa dòng thử R-3131400448)
   [PASS] agent card research-agent đọc được không cần token  ::  name=research-agent skills=['policy-research']
   [PASS] gửi tác vụ A2A không token -> 401  ::  HTTP 401
   [PASS] gửi tác vụ A2A bằng JWT người dùng (không phải A2A_TOKEN) -> 401  ::  HTTP 401
-== CP4: 8 PASS, 0 FAIL, 0 SKIP (7s)
+== CP4: 9 PASS, 0 FAIL, 0 SKIP (7s)
